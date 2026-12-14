@@ -1,6 +1,6 @@
 """Quiz-Börse: Server mit Nutzerverwaltung, Einladungen, Passkeys, Authenticator-App (TOTP) und E-Mail-Codes.
 
-Läuft hinter nginx (127.0.0.1:8090). Konfiguration: /etc/sanquiz/sanquiz.conf (KEY=VALUE).
+Läuft hinter nginx (127.0.0.1:8090). Konfiguration: /etc/quizboerse/quizboerse.conf (KEY=VALUE).
 """
 import base64
 import hashlib
@@ -57,9 +57,9 @@ def read_conf(path):
     return conf
 
 
-CONF = read_conf(os.environ.get("SANQUIZ_CONFIG", "/etc/sanquiz/sanquiz.conf"))
-DATA_DIR = CONF.get("DATA_DIR", "/var/lib/sanquiz")
-DB_PATH = os.path.join(DATA_DIR, "sanquiz.db")
+CONF = read_conf(os.environ.get("QUIZBOERSE_CONFIG", "/etc/quizboerse/quizboerse.conf"))
+DATA_DIR = CONF.get("DATA_DIR", "/var/lib/quizboerse")
+DB_PATH = os.path.join(DATA_DIR, "quizboerse.db")
 SETUP_TOKEN_FILE = os.path.join(DATA_DIR, "setup-token")
 BASE_URL = CONF.get("BASE_URL", "").rstrip("/")
 _u = urlparse(BASE_URL) if BASE_URL else None
@@ -105,28 +105,18 @@ def _secret_key():
 
 
 app = Flask(__name__, static_folder=os.path.join(BASE, "static"), template_folder=os.path.join(BASE, "templates"))
-app.config.update(SESSION_COOKIE_NAME="sq_flash", SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+app.config.update(SESSION_COOKIE_NAME="quizboerse_session", SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   MAX_CONTENT_LENGTH=256 * 1024)
 app.secret_key = _secret_key()
 ph = PasswordHasher()
 
-# Eingebaute Fragen und Themen stehen in private/quiz.js. Der Server liest sie hier ein und liefert dem Browser
-# die zusammengeführte Fragenliste aus: eingebaute Fragen mit Änderungen der Verwaltung, ohne ausgeblendete,
-# dazu freigegebene eingereichte Fragen (siehe bank()).
+# Browser script scaffold; question and topic data are supplied from the database for each quiz.
 with open(os.path.join(BASE, "private", "quiz.js"), encoding="utf-8") as _f:
     QUIZ_SRC = _f.read()
 _QM = re.search(r'^const Q = (\[.*\]);$', QUIZ_SRC, re.M)
-BUILTIN_Q = json.loads(_QM.group(1))
-BUILTIN_BY_ID = {q["id"]: q for q in BUILTIN_Q}
-TOPICS = json.loads(re.search(r'^const TOPICS = (\[.*\]);$', QUIZ_SRC, re.M).group(1))
-TOPIC_NAMES = {t["id"]: t["name"] for t in TOPICS}
-QUESTION_COUNT = len(BUILTIN_Q)
-_QZM = re.search(r'^const QZ = (\{.*\});$', QUIZ_SRC, re.M)          # Quiz-Rahmen (Pfad, Namen), pro Quiz ersetzt
+_QZM = re.search(r'^const QZ = (\{.*\});$', QUIZ_SRC, re.M)
 _TM = re.search(r'^const TOPICS = (\[.*\]);$', QUIZ_SRC, re.M)
 
-# Quiz-Pakete: Quizze, deren Fragen und Lernstoff als Dateien mit der Anwendung kommen (Werkzeuge in quellcode/werkzeuge).
-# Alle anderen Quizze legen Nutzer in der Quiz-Börse an; deren Fragen, Themen und Fachliteratur stehen in der Datenbank.
-PACKS = {}  # No quiz data is bundled with the platform.
 ROLES = {"user": "Nutzer", "creator": "Quiz-Creator", "admin": "Plattform-Verwaltung"}
 QROLES = {"mitglied": "Mitglied", "autor": "Autor", "admin": "Quiz-Admin"}
 QROLE_RANK = {"mitglied": 1, "autor": 2, "admin": 3}
@@ -134,11 +124,11 @@ QSTATES = {"entwurf": "Entwurf", "beantragt": "Freischaltung beantragt", "frei":
 ACCENTS = {"blau": "Blau", "petrol": "Petrol", "gruen": "Grün", "violett": "Violett", "orange": "Orange", "rot": "Rot", "grau": "Graphit"}
 # Pfade auf oberster Ebene, die kein Quiz-Kürzel sein dürfen
 RESERVED = {"anmelden", "abmelden", "einladung", "einrichten", "setup", "konto", "verwaltung", "api", "app", "static", "fonts",
-            "profilbild", "datenschutz", "healthz", "quiz", "quizze", "entdecken", "kompass", "rangliste", "fragen", "neu",
+            "profilbild", "datenschutz", "healthz", "quiz", "quizze", "entdecken", "rangliste", "fragen", "neu",
             "hilfe", "impressum", "admin", "login", "logout", "favicon.ico", "robots.txt", "literatur", "boerse"}
 SLUG_RE = re.compile(r"^[a-z][a-z0-9-]{1,30}[a-z0-9]$")
 REASONS = {"fachlich": "Fachlich falsch", "antwort": "Falsche Antwort als richtig markiert",
-           "relevanz": "Für unseren Kurs nicht relevant", "anderes": "Etwas anderes"}
+           "relevanz": "Für dieses Quiz nicht relevant", "anderes": "Etwas anderes"}
 
 # ------------------------------------------------------------------ Datenbank
 SCHEMA = """
@@ -173,7 +163,7 @@ CREATE TABLE IF NOT EXISTS invites(
 CREATE TABLE IF NOT EXISTS challenges(
   id TEXT PRIMARY KEY, purpose TEXT NOT NULL, user_id INTEGER, challenge BLOB NOT NULL, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS quizzes(
-  id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE COLLATE NOCASE, pack TEXT,
+  id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
   title TEXT NOT NULL, subtitle TEXT, descr TEXT, theme TEXT NOT NULL DEFAULT 'standard', accent TEXT NOT NULL DEFAULT 'blau',
   status TEXT NOT NULL DEFAULT 'entwurf', visibility TEXT NOT NULL DEFAULT 'privat', lit_name TEXT,
   board_on INTEGER NOT NULL DEFAULT 1, submit_on INTEGER NOT NULL DEFAULT 1, lit_rev INTEGER NOT NULL DEFAULT 0,
@@ -197,9 +187,6 @@ CREATE TABLE IF NOT EXISTS questions(
   topic TEXT NOT NULL, q TEXT NOT NULL, a TEXT NOT NULL, m INTEGER, e TEXT NOT NULL, source TEXT, k TEXT, p INTEGER,
   author_id INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at INTEGER NOT NULL,
   reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, reviewed_at INTEGER, note TEXT);
-CREATE TABLE IF NOT EXISTS qedits(
-  quiz_id INTEGER NOT NULL, qid TEXT NOT NULL, topic TEXT, q TEXT, a TEXT, m INTEGER, e TEXT, hidden INTEGER NOT NULL DEFAULT 0,
-  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(quiz_id, qid));
 CREATE TABLE IF NOT EXISTS reports(
   id INTEGER PRIMARY KEY, quiz_id INTEGER, qid TEXT NOT NULL, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   reason TEXT NOT NULL, details TEXT, q_text TEXT, created_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'offen',
@@ -243,84 +230,31 @@ def _close_db(_exc):
 USER_COLUMNS = (("board", "INTEGER"), ("board_at", "INTEGER"), ("avatar", "BLOB"), ("avatar_at", "INTEGER"),
                 ("avatar_ok_at", "INTEGER"), ("answered", "INTEGER NOT NULL DEFAULT 0"),
                 ("mfa_email", "TEXT"), ("mfa_email_at", "INTEGER"),
-                ("avatar_anim", "INTEGER"), ("avatar_job", "TEXT"), ("avatar_job_at", "INTEGER"),
-                ("kompass_seen", "INTEGER"))
+                ("avatar_anim", "INTEGER"), ("avatar_job", "TEXT"), ("avatar_job_at", "INTEGER"))
 
 
 def _cols(con, table):
     return {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
 
 
-def _ddl(table):
-    return re.search(r"CREATE TABLE IF NOT EXISTS %s\(.*?\);" % table, SCHEMA, re.S).group(0)
-
-
-def _rebuild(con, table, copy_sql, args=()):
-    """Tabelle auf das neue Schema umbauen (SQLite kann Primärschlüssel nicht ändern): umbenennen, neu anlegen, kopieren."""
-    con.execute(f"ALTER TABLE {table} RENAME TO {table}_alt")
-    con.execute(_ddl(table))
-    con.execute(copy_sql, args)
-    con.execute(f"DROP TABLE {table}_alt")
-
-
 def migrate_boerse(con):
-    """Umbau zur Quiz-Börse. Läuft bei jedem Start und ergänzt die aktuelle Datenbankstruktur."""
-    con.commit()
-    con.execute("BEGIN IMMEDIATE")
-    try:
-        for slug, p in PACKS.items():
-            if not con.execute("SELECT 1 FROM quizzes WHERE pack=?", (slug,)).fetchone():
-                con.execute("INSERT INTO quizzes(slug,pack,title,subtitle,descr,theme,accent,status,visibility,lit_name,created_at,"
-                            "published_at) VALUES(?,?,?,?,?,?,?,'frei','privat',?,?,?)",
-                            (slug, slug, p["title"], p["subtitle"], p["descr"], p["theme"], p["accent"], p["lit_name"],
-                             int(time.time()), int(time.time())))
-        row = con.execute("SELECT id FROM quizzes WHERE pack='san'").fetchone()
-        sid = row[0] if row else None
-        if sid is not None and "quiz_id" not in _cols(con, "progress"):
-            _rebuild(con, "progress", "INSERT INTO progress(user_id,quiz_id,qid,result,updated_at) "
-                                      "SELECT user_id,?,qid,result,updated_at FROM progress_alt", (sid,))
-        if sid is not None and "quiz_id" not in _cols(con, "quizstate"):
-            _rebuild(con, "quizstate", "INSERT INTO quizstate(user_id,quiz_id,data,updated_at) "
-                                       "SELECT user_id,?,data,updated_at FROM quizstate_alt", (sid,))
-        if sid is not None and "quiz_id" not in _cols(con, "qedits"):
-            _rebuild(con, "qedits", "INSERT INTO qedits(quiz_id,qid,topic,q,a,m,e,hidden,updated_by,updated_at) "
-                                    "SELECT ?,qid,topic,q,a,m,e,hidden,updated_by,updated_at FROM qedits_alt", (sid,))
-        for table, cols in (("questions", (("quiz_id", "INTEGER"), ("k", "TEXT"), ("p", "INTEGER"))),
-                            ("passkeys", (("rp_id", "TEXT"),)),
-                            ("quizzes", (("lit_rev", "INTEGER NOT NULL DEFAULT 0"),)),
-                            ("reports", (("quiz_id", "INTEGER"),)),
-                            ("invites", (("quiz_id", "INTEGER"), ("qrole", "TEXT")))):
-            have = _cols(con, table)
-            for name, typ in cols:
-                if name not in have:
-                    con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {typ}")
-        if sid is not None:
-            con.execute("UPDATE questions SET quiz_id=? WHERE quiz_id IS NULL", (sid,))
-            con.execute("UPDATE reports SET quiz_id=? WHERE quiz_id IS NULL", (sid,))
-        # Vorhandene Passkeys behalten bei einer Migration ihre gespeicherte RP-ID.
-        old_rp = next((h for h, q in LEGACY_HOSTS.items() if q == LEGACY_QUIZ), RP_ID)
-        con.execute("UPDATE passkeys SET rp_id=? WHERE rp_id IS NULL", (old_rp,))
-        done = con.execute("SELECT value FROM settings WHERE key='boerse'").fetchone()
-        if not done and sid is not None:
-            # Einmalige Übernahme vorhandener Konten und Einladungen in ein bereitgestelltes Quiz.
-            con.execute("INSERT OR IGNORE INTO quiz_members(quiz_id,user_id,role,grp,board,board_at,lit_seen,answered,joined_at,"
-                        "invited_by) SELECT ?, id, CASE WHEN role='admin' THEN 'admin' ELSE 'mitglied' END, grp, board, board_at, "
-                        "kompass_seen, answered, created_at, invited_by FROM users", (sid,))
-            con.execute("UPDATE quizzes SET owner_id=(SELECT id FROM users WHERE role='admin' ORDER BY id LIMIT 1) "
-                        "WHERE id=? AND owner_id IS NULL", (sid,))
-            con.execute("UPDATE invites SET quiz_id=?, qrole='mitglied' WHERE kind<>'reset' AND quiz_id IS NULL", (sid,))
-            con.execute("INSERT INTO settings(key,value) VALUES('boerse',?)", (str(int(time.time())),))
-        con.commit()
-    except Exception:
-        con.rollback()
-        raise
+    """Ergänzt optionale Spalten beim Start einer bestehenden Quiz-Börse-Datenbank."""
+    for table, cols in (("questions", (("quiz_id", "INTEGER"), ("k", "TEXT"), ("p", "INTEGER"))),
+                        ("passkeys", (("rp_id", "TEXT"),)),
+                        ("quizzes", (("lit_rev", "INTEGER NOT NULL DEFAULT 0"),)),
+                        ("reports", (("quiz_id", "INTEGER"),)),
+                        ("invites", (("quiz_id", "INTEGER"), ("qrole", "TEXT")))):
+        have = _cols(con, table)
+        for name, typ in cols:
+            if name not in have:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {typ}")
 
 
 def init_db():
     os.makedirs(DATA_DIR, exist_ok=True)
     con = sqlite3.connect(DB_PATH)
     con.executescript(SCHEMA)
-    for table in ("questions", "qedits"):
+    for table in ("questions",):
         if "m" not in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
             con.execute(f"ALTER TABLE {table} ADD COLUMN m INTEGER")   # Mehrfachauswahl: Zahl der richtigen Antworten
     have = {r[1] for r in con.execute("PRAGMA table_info(users)")}
@@ -444,10 +378,6 @@ BRIDGE_SECONDS = 120
 
 def legacy_target(path, slug):
     """Neuer Pfad für einen Pfad aus der Zeit vor der Quiz-Börse, oder None."""
-    if path == "/kompass" or path.startswith("/kompass/"):
-        return f"/{slug}/literatur" + path[len("/kompass"):]
-    if path == "/api/kompass-gesehen":
-        return f"/{slug}/api/literatur-gesehen"
     for p in _OLD_QUIZ_PATHS:
         if path == p or path.startswith(p + "/"):
             return f"/{slug}{p}" + path[len(p):]
@@ -557,17 +487,15 @@ def ctx():
     quiz = g.get("quiz")
     full = g.user is not None and g.stage == "full"
     member = g.get("member")
-    lit_neu = bool(full and quiz is not None and quiz["pack"] == "san" and member is not None and not member["lit_seen"]
-                   and request.method == "GET" and not request.path.startswith((qurl("literatur"), qurl("rangliste/frage"))))
     rp_id, origin = rp() if request else (RP_ID, ORIGIN)
     d = {"user": g.user, "stage": g.stage, "csrf": g.csrf, "rp_id": rp_id, "base_url": origin, "app_name": APP_NAME,
          "mail_ready": mail_ready(), "passkey_possible": bool(rp_id), "review_count": review_total() if full else 0,
-         "quiz": quiz, "member": member, "qrole": qrole() if quiz is not None else None, "lit_neu": lit_neu,
+         "quiz": quiz, "member": member, "qrole": qrole() if quiz is not None else None,
          "is_padmin": full and is_padmin(), "is_creator": full and is_creator(), "on_legacy": on_legacy_host(),
          "ROLES": ROLES, "QROLES": QROLES, "QSTATES": QSTATES, "ACCENTS": ACCENTS}
     if quiz is not None:
         d.update(qbase=qurl("").rstrip("/"), qcount=question_count(), tcount=len(quiz_topics()), lit_label=lit_label(),
-                 pk=PACKS.get(quiz["pack"] or "", {}), theme=quiz["theme"], accent=quiz["accent"])
+                 theme=quiz["theme"], accent=quiz["accent"])
     else:
         d.update(theme="portal", accent="blau")
     return d
@@ -977,7 +905,7 @@ class MailError(Exception):
 
 def _fernet():
     # Das SMTP-Passwort liegt verschlüsselt in der Datenbank; der Schlüssel steht in DATA_DIR/secret-key.
-    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(b"sanquiz-smtp:" + app.secret_key).digest()))
+    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(b"quizboerse-smtp:" + app.secret_key).digest()))
 
 
 def smtp_conf():
@@ -1181,9 +1109,6 @@ def setup():
             db().execute("DELETE FROM users")
             uid = create_user(form["first"], form["last"], username, request.form["pw"], "admin")
             db().execute("DELETE FROM quiz_members")
-            for row in db().execute("SELECT id FROM quizzes WHERE pack IS NOT NULL").fetchall():
-                join_quiz(row["id"], uid, "admin")
-                db().execute("UPDATE quizzes SET owner_id=? WHERE id=?", (uid, row["id"]))
             set_setting("resp_name", form["resp_name"])
             set_setting("resp_contact", form["resp_contact"])
             db().commit()
@@ -1539,11 +1464,6 @@ def quiz_by_slug(slug):
     return db().execute("SELECT * FROM quizzes WHERE slug=?", (slug,)).fetchone()
 
 
-def pack_quiz_id(pack=""):
-    row = db().execute("SELECT id FROM quizzes WHERE pack=?", (pack,)).fetchone()
-    return row["id"] if row else None
-
-
 def membership(quiz_id, uid):
     return db().execute("SELECT * FROM quiz_members WHERE quiz_id=? AND user_id=?", (quiz_id, uid)).fetchone()
 
@@ -1586,8 +1506,6 @@ def qurl(path="", quiz=None):
 
 def quiz_topics(quiz=None):
     q = quiz if quiz is not None else g.quiz
-    if q["pack"] == "san":
-        return TOPICS
     return [{"id": r["tid"], "name": r["name"]} for r in
             db().execute("SELECT tid, name FROM quiz_topics WHERE quiz_id=? ORDER BY sort, rowid", (q["id"],))]
 
@@ -1771,28 +1689,10 @@ def api_reset():
 
 
 # ------------------------------------------------------------------ Fachliteratur
-# Optionale Lernabschnitte können als Markdown-Dateien in private/kompass/ liegen (Kopf mit titel,
+# Optionale Lernabschnitte können als Markdown-Dateien in private/literatur/ liegen (Kopf mit titel,
 # kapitel, nummer, seiten, quiz, kurz). Andere Quizze: Abschnitte, Quellen und Bilder in der Datenbank (lit_*).
 # Beide nutzen denselben kleinen Markdown-Ausschnitt; alles wird vor dem Umwandeln maskiert.
-KOMPASS_DIR = os.path.join(BASE, "private", "kompass")
-KOMPASS_BOOK = ""
-KAPITEL = [  # Schlüssel, Name, Registerbeschriftung, Untertitel
-    ("GRUNDLAGEN", "Grundlagen", "G", "Rolle, Aufgaben und Körper"),
-    ("SL", "Sicherheit und Lage", "S+L", "Eigenschutz, Überblick, Nachforderung"),
-    ("MIN1", "Die 1. Minute", "1. min", "Erster Kontakt, Bewusstsein, kritische Blutung"),
-    ("FUNK", "Rückmeldung und Kommunikation", "Funk", "Rückmeldung, Funk, Übergabe"),
-    ("A", "A · Atemweg", "A", "Airway"),
-    ("B", "B · Belüftung", "B", "Breathing"),
-    ("C", "C · Kreislauf", "C", "Circulation"),
-    ("D", "D · Neurologie", "D", "Disability"),
-    ("E", "E · Exposure und Environment", "E", "Verletzungen, Hitze und Kälte"),
-    ("M", "Modulthemen", "M", "Hygiene, Recht, Rettung und Transport, Psyche"),
-    ("ZM", "Zusatzmodule", "ZM", "Beckenschlinge, Atemwegshilfen, Blutzuckermessung"),
-    ("ANHANG", "Anhang", "Anh.", "Nachschlagen"),
-]
-KAPITEL_BY = {k[0]: {"key": k[0], "name": k[1], "tab": k[2], "sub": k[3], "css": k[0].lower()} for k in KAPITEL}
 BOX_LABEL = {"merke": "Merke", "achtung": "Achtung", "praxis": "Praxistipp", "info": "Hintergrund"}
-_kompass_cache = {"sig": None, "data": None}
 _lit_cache = {}
 
 
@@ -1855,36 +1755,6 @@ def _k_table(rows):
 
 
 _K_IMG = re.compile(r"^!\[(.*?)\]\(bild:([a-z0-9-]+\.(?:webp|jpg|png))\)$")
-_k_img_cache = {}
-
-
-def _k_img_info(name):
-    """(Breite, Höhe, mtime) eines Kompass-Bilds (San-Paket) oder None."""
-    path = os.path.join(KOMPASS_DIR, "bilder", name)
-    try:
-        st = os.stat(path)
-    except OSError:
-        return None
-    key = (path, st.st_mtime_ns)
-    if key not in _k_img_cache:
-        try:
-            from PIL import Image
-            with Image.open(path) as im:
-                _k_img_cache[key] = (im.width, im.height, int(st.st_mtime))
-        except Exception:
-            _k_img_cache[key] = (0, 0, int(st.st_mtime))
-    return _k_img_cache[key]
-
-
-def _pack_img(name):
-    """Bild des San-Pakets: (Adresse, Breite, Höhe) oder None."""
-    info = _k_img_info(name)
-    if not info:
-        return None
-    w, h, mt = info
-    return "/san/literatur/bild/%s?v=%d" % (name, mt), w, h
-
-
 def _k_figure(caption, name, img):
     info = img(name) if img else None
     if not info:
@@ -1980,56 +1850,6 @@ def _k_plaintext(text):
     return _k_plain(re.sub(r"(?m)^\s*(#+|>|\||[-*]\s|\d+[.)]\s|\[!\w+\])", " ", plain)).replace("|", " ")
 
 
-def _k_parse(path, slug):
-    with open(path, encoding="utf-8") as f:
-        text = f.read().replace("\r\n", "\n")
-    meta = {}
-    m = re.match(r"^---\n(.*?)\n---\n?", text, re.S)
-    if m:
-        for ln in m.group(1).split("\n"):
-            k, sep, v = ln.partition(":")
-            if sep:
-                meta[k.strip().lower()] = v.strip()
-        text = text[m.end():]
-    kap = meta.get("kapitel", "").upper()
-    if kap not in KAPITEL_BY:
-        kap = "ANHANG"
-    toc = []
-    html = _k_blocks(text.split("\n"), toc, img=_pack_img)
-    quiz_t = [t.strip() for t in meta.get("quiz", "").split(",") if t.strip() in TOPIC_NAMES]
-    titel = meta.get("titel") or slug
-    plain = _k_plaintext(text)
-    return {"slug": slug, "titel": titel, "kapitel": kap, "nummer": meta.get("nummer", ""), "seiten": meta.get("seiten", ""),
-            "kurz": meta.get("kurz", ""), "quiz": quiz_t, "teil": meta.get("teil", "") in ("anfang", "mitte", "fortsetzung"),
-            "html": Markup(html), "toc": toc, "page": _k_first_page(meta.get("seiten")), "source": None,
-            "text": plain, "suche": (titel + " " + meta.get("nummer", "") + " " + meta.get("kurz", "") + " " + plain).casefold()}
-
-
-def kompass():
-    """San-Paket: alle Abschnitte, sortiert nach Kapitel und Buchseite. Neu eingelesen, sobald sich eine Datei ändert."""
-    try:
-        files = sorted((e.name, e.stat().st_mtime_ns, e.stat().st_size) for e in os.scandir(KOMPASS_DIR)
-                       if e.is_file() and e.name.endswith(".md") and re.fullmatch(r"[a-z0-9-]+\.md", e.name))
-    except FileNotFoundError:
-        files = []
-    try:
-        imgs = sorted((e.name, e.stat().st_mtime_ns) for e in os.scandir(os.path.join(KOMPASS_DIR, "bilder")) if e.is_file())
-    except FileNotFoundError:
-        imgs = []
-    sig = (KOMPASS_DIR, tuple(files), tuple(imgs))
-    if _kompass_cache["sig"] != sig:
-        order = {k[0]: n for n, k in enumerate(KAPITEL)}
-        secs = []
-        for name, _, _ in files:
-            try:
-                secs.append(_k_parse(os.path.join(KOMPASS_DIR, name), name[:-3]))
-            except (OSError, UnicodeDecodeError) as e:
-                app.logger.warning("Kompass-Datei %s nicht lesbar: %s", name, e)
-        secs.sort(key=lambda s: (order[s["kapitel"]], s["page"], s["slug"]))
-        _kompass_cache.update(sig=sig, data={"list": secs, "by": {s["slug"]: s for s in secs}})
-    return _kompass_cache["data"]
-
-
 def cite(src):
     """Quellenangabe: Autor/Hrsg.: Titel. Auflage. Verlag, Jahr. ISBN."""
     if not src:
@@ -2057,10 +1877,6 @@ def _chap_tab(name):
 def literature(quiz=None):
     """Lernstoff eines Quiz: Abschnitte (list, by), Kapitel in Reihenfolge, Quellen. Zwischengespeichert bis zur nächsten Änderung."""
     q = quiz if quiz is not None else g.quiz
-    if q["pack"] == "san":
-        k = kompass()
-        return {"list": k["list"], "by": k["by"], "chapters": [KAPITEL_BY[c[0]] for c in KAPITEL], "chap_by": KAPITEL_BY,
-                "sources": [], "pack": True, "pages": "S."}
     key = (q["id"], q["slug"], q["lit_rev"])
     if key in _lit_cache:
         return _lit_cache[key]
@@ -2093,7 +1909,7 @@ def literature(quiz=None):
     order = {c["key"]: n for n, c in enumerate(chapters)}
     secs.sort(key=lambda s: (order[s["kapitel"]], s["sort"], s["id"]))
     data = {"list": secs, "by": {s["slug"]: s for s in secs}, "chapters": chapters, "chap_by": chap_by,
-            "sources": list(srcs.values()), "pack": False, "pages": "S."}
+            "sources": list(srcs.values()), "pages": "S."}
     for k in [k for k in _lit_cache if k[0] == q["id"]]:
         _lit_cache.pop(k, None)
     _lit_cache[key] = data
@@ -2119,24 +1935,21 @@ def _k_snippet(text, words):
 
 
 def lit_mark_seen():
-    """Lernstoff gesehen: der einmalige Hinweis „Neu: Lern-Kompass“ erscheint danach nicht mehr."""
+    """Lernstoff gesehen: der einmalige Hinweis „Neu: Lern-Fachliteratur“ erscheint danach nicht mehr."""
     if g.member is not None and not g.member["lit_seen"]:
         db().execute("UPDATE quiz_members SET lit_seen=? WHERE quiz_id=? AND user_id=?", (now(), g.quiz["id"], g.user["id"]))
-        db().execute("UPDATE users SET kompass_seen=COALESCE(kompass_seen, ?) WHERE id=?", (now(), g.user["id"]))
         db().commit()
 
 
 @qz.post("/api/literatur-gesehen")
 @quiz_gate()
 def api_lit_seen():
-    lit_mark_seen()
     return jsonify(ok=True)
 
 
 @qz.get("/literatur")
 @quiz_gate()
 def lit_index():
-    lit_mark_seen()
     k = literature()
     tn = topic_names()
     q = (request.args.get("q") or "").strip()[:80]
@@ -2160,9 +1973,9 @@ def lit_index():
             groups.append({"kap": c, "secs": items})
     first = [s["page"] for s in k["list"] if s["page"] < 9999]
     last = [int(re.findall(r"\d+", s["seiten"])[-1]) for s in k["list"] if re.search(r"\d", s["seiten"])]
-    return render_template("kompass.html", groups=groups, q=q, results=results, thema=thema, total=len(k["list"]),
+    return render_template("literatur.html", groups=groups, q=q, results=results, thema=thema, total=len(k["list"]),
                            topic_names=tn, lit=k, kap_by=k["chap_by"],
-                           span=(min(first), max(last)) if k["pack"] and first and last else None)
+                           span=None)
 
 
 @qz.get("/literatur/bild/<name>")
@@ -2170,8 +1983,6 @@ def lit_index():
 def lit_bild(name):
     if not re.fullmatch(r"[a-z0-9-]+\.(webp|jpg|png)", name):
         abort(404)
-    if g.quiz["pack"] == "san":
-        return send_from_directory(os.path.join(KOMPASS_DIR, "bilder"), name, max_age=0)
     row = db().execute("SELECT data FROM lit_images WHERE quiz_id=? AND name=?", (g.quiz["id"], name)).fetchone()
     if not row:
         abort(404)
@@ -2183,7 +1994,6 @@ def lit_bild(name):
 @qz.get("/literatur/<slug>")
 @quiz_gate()
 def lit_page(slug):
-    lit_mark_seen()
     k = literature()
     s = k["by"].get(slug)
     if not s:
@@ -2192,7 +2002,7 @@ def lit_page(slug):
     i = lst.index(s)
     tn = topic_names()
     nfragen = sum(1 for q in bank() if q.get("k") == slug)
-    return render_template("kompass_seite.html", s=s, kap=k["chap_by"][s["kapitel"]], lit=k, topic_names=tn,
+    return render_template("literatur_seite.html", s=s, kap=k["chap_by"][s["kapitel"]], lit=k, topic_names=tn,
                            themen=[t for t in s["quiz"] if t in tn], nfragen=nfragen,
                            prev=lst[i - 1] if i > 0 else None, next=lst[i + 1] if i + 1 < len(lst) else None,
                            siblings=[x for x in lst if x["kapitel"] == s["kapitel"]])
@@ -2210,8 +2020,6 @@ def lit_changed():
 
 
 def lit_guard():
-    if g.quiz["pack"]:
-        return deny("Die Fachliteratur dieses Quiz kommt aus dem Quiz-Paket und wird dort gepflegt.")
     return None
 
 
@@ -2718,7 +2526,7 @@ def admin():
     qrs = {i["id"]: qr_data_uri(links[i["id"]]) for i in invites if i["kind"] == "group"}
     quizzes = db().execute("SELECT q.*, u.first_name, u.last_name, (SELECT COUNT(*) FROM quiz_members m WHERE m.quiz_id=q.id) "
                            "AS nmem FROM quizzes q LEFT JOIN users u ON u.id=q.owner_id "
-                           "ORDER BY q.status='beantragt' DESC, q.pack IS NULL, q.title COLLATE NOCASE").fetchall()
+                           "ORDER BY q.status='beantragt' DESC, q.title COLLATE NOCASE").fetchall()
     return render_template("admin.html", users=users, groups=groups, grp=grp, invites=invites, resets=resets,
                            links=links, qrs=qrs, new_id=new_id, days=INVITE_DAYS, quizzes=quizzes,
                            invite_quizzes=[x for x in quizzes if x["status"] == "frei"],
@@ -2739,8 +2547,6 @@ def admin_invite():
     role = request.form.get("role") if request.form.get("role") in ROLES and kind == "single" else "user"
     quiz = db().execute("SELECT * FROM quizzes WHERE id=? AND status='frei'", (request.form.get("quiz", type=int),)).fetchone() \
         if request.form.get("quiz") else None
-    if request.form.get("quiz") is None:              # ältere Formulare ohne Quizauswahl
-        quiz = db().execute("SELECT * FROM quizzes WHERE id=?", (pack_quiz_id(LEGACY_QUIZ),)).fetchone()
     try:
         days = int(request.form.get("days", 7))
     except ValueError:
@@ -2750,7 +2556,7 @@ def admin_invite():
         max_uses = 1
     elif kind == "group":
         if not grp:
-            flash("Für einen Gruppenlink bitte einen Gruppennamen angeben, z. B. den Lehrgang.", "err")
+            flash("Für einen Gruppenlink bitte einen Gruppennamen angeben, z. B. die Gruppe.", "err")
             return redirect("/verwaltung#einladen")
         mu = request.form.get("max_uses", "").strip()
         max_uses = int(mu) if mu.isdigit() and 0 < int(mu) <= 500 else None
@@ -2795,9 +2601,6 @@ def admin_user(uid):
         if not errors:
             db().execute("UPDATE users SET first_name=?, last_name=?, role=?, active=? WHERE id=?",
                          (first, last, role, active, uid))
-            if "grp" in request.form:                       # ältere Formulare mit Gruppenauswahl
-                db().execute("UPDATE quiz_members SET grp=? WHERE user_id=? AND quiz_id=?",
-                             (clean(request.form.get("grp"), 60) or None, uid, pack_quiz_id(LEGACY_QUIZ)))
             if not active:
                 db().execute("DELETE FROM sessions WHERE user_id=?", (uid,))
             db().commit()
@@ -2955,7 +2758,7 @@ def admin_mail():
     return back
 
 
-# ------------------------------------------------------------------ Fragenbank: eingebaut (Paket) + Änderungen + Datenbank
+# ------------------------------------------------------------------ Fragenbank
 QSTATUS = {"offen": "in Prüfung", "frei": "freigegeben", "abgelehnt": "abgelehnt", "versteckt": "ausgeblendet"}
 PRIO = {1: "Kernwissen", 2: "Wichtig", 3: "Vertiefung"}
 
@@ -2968,24 +2771,10 @@ def bank(with_hidden=False, quiz=None):
     if key in cache:
         return cache[key]
     out = []
-    if q0["pack"] == "san":
-        edits = {r["qid"]: r for r in db().execute("SELECT * FROM qedits WHERE quiz_id=?", (q0["id"],))}
-        for q in BUILTIN_Q:
-            ed = edits.get(q["id"])
-            if ed and ed["hidden"] and not with_hidden:
-                continue
-            if ed and ed["q"]:
-                q = {**q, "t": ed["topic"], "q": ed["q"], "a": json.loads(ed["a"]), "e": ed["e"]}
-                q.pop("m", None)
-                if (ed["m"] or 1) > 1:
-                    q["m"] = ed["m"]
-            if ed and ed["hidden"]:
-                q = {**q, "hidden": 1}
-            out.append(q)
     states = "('frei','versteckt')" if with_hidden else "('frei')"
     for r in db().execute(f"SELECT * FROM questions WHERE quiz_id=? AND status IN {states} ORDER BY id", (q0["id"],)):
         item = {"id": r["qid"], "t": r["topic"], "q": r["q"], "a": json.loads(r["a"]), "e": r["e"]}
-        if q0["pack"] or r["reviewed_by"] is not None:
+        if r["reviewed_by"] is not None:
             item["u"] = 1                                   # von einem Mitglied eingereicht
         if (r["m"] or 1) > 1:
             item["m"] = r["m"]
@@ -3053,14 +2842,8 @@ def review_total():
 
 
 def find_question(qid, quiz=None):
-    """(Frage, Art, Datenbankzeile, ausgeblendet) für eine eingebaute oder in der Datenbank gespeicherte Frage."""
+    """(Frage, Art, Datenbankzeile, ausgeblendet) für eine gespeicherte Frage."""
     q0 = quiz if quiz is not None else g.quiz
-    if q0["pack"] == "san" and qid in BUILTIN_BY_ID:
-        ed = db().execute("SELECT * FROM qedits WHERE quiz_id=? AND qid=?", (q0["id"], qid)).fetchone()
-        q = dict(BUILTIN_BY_ID[qid])
-        if ed and ed["q"]:
-            q.update(t=ed["topic"], q=ed["q"], a=json.loads(ed["a"]), e=ed["e"], m=ed["m"] or 1)
-        return q, "builtin", ed, bool(ed and ed["hidden"])
     row = db().execute("SELECT * FROM questions WHERE qid=? AND quiz_id=?", (qid, q0["id"])).fetchone()
     if row:
         return ({"id": qid, "t": row["topic"], "q": row["q"], "a": json.loads(row["a"]), "e": row["e"], "u": 1,
@@ -3119,11 +2902,6 @@ def resolve_reports(qid, note):
 
 def new_qid(row_id=None):
     """Erzeugt eine eindeutige ID für eine neu angelegte Frage."""
-    if g.quiz["pack"] == "san":
-        n = db().execute("SELECT COUNT(*) FROM questions WHERE qid IS NOT NULL").fetchone()[0] + 1
-        while db().execute("SELECT 1 FROM questions WHERE qid=?", (f"ein{n:02d}",)).fetchone() or f"ein{n:02d}" in BUILTIN_BY_ID:
-            n += 1
-        return f"ein{n:02d}"
     return f"q{row_id:04d}"
 
 
@@ -3198,14 +2976,14 @@ def admin_questions():
     reported = sorted([x for x in groups.values() if x["q"]], key=lambda x: -len(x["items"]))
     allq = bank(with_hidden=True)
     hidden = [q for q in allq if q.get("hidden")]
-    edited = {r["qid"] for r in db().execute("SELECT qid FROM qedits WHERE quiz_id=? AND q IS NOT NULL", (q0["id"],))}
+    edited = set()
     custom = db().execute("SELECT q.*, u.first_name, u.last_name FROM questions q LEFT JOIN users u ON u.id=q.author_id "
                           "WHERE q.quiz_id=? AND q.reviewed_by IS NOT NULL AND q.status IN ('frei','abgelehnt') "
                           "ORDER BY q.reviewed_at DESC LIMIT 50", (q0["id"],)).fetchall()
     term = clean(request.args.get("suche"), 80).lower()
     found = [q for q in allq if term in (q["q"] + " " + " ".join(q["a"])).lower()][:40] if len(term) >= 3 else []
     thema = request.args.get("thema", "")
-    own = [] if q0["pack"] else [q for q in allq if not thema or q["t"] == thema]
+    own = [q for q in allq if not thema or q["t"] == thema]
     return render_template("admin_fragen.html", subs=subs, reported=reported, hidden=hidden, edited=edited, custom=custom,
                            found=found, term=term, tnames=tn, reasons=REASONS, qstatus=QSTATUS, own=own, thema=thema,
                            topics=quiz_topics(), prio=PRIO)
@@ -3262,15 +3040,7 @@ def admin_question_edit(qid):
         if action == "speichern":
             form, errors = read_question_form(request.form, tn, lit)
             if not errors:
-                a, m = stored_answers(form)
-                if kind == "builtin":
-                    db().execute("INSERT INTO qedits(quiz_id,qid,topic,q,a,m,e,hidden,updated_by,updated_at) "
-                                 "VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(quiz_id,qid) DO UPDATE SET topic=excluded.topic, "
-                                 "q=excluded.q, a=excluded.a, m=excluded.m, e=excluded.e, updated_by=excluded.updated_by, "
-                                 "updated_at=excluded.updated_at",
-                                 (g.quiz["id"], qid, form["topic"], form["q"], a, m, form["e"], int(hidden), g.user["id"], now()))
-                else:
-                    _save_custom(qid, form)
+                _save_custom(qid, form)
                 if request.form.get("meldungen"):
                     resolve_reports(qid, note or "Frage überarbeitet")
                 db().commit()
@@ -3278,41 +3048,26 @@ def admin_question_edit(qid):
                 return back
         elif action in ("ausblenden", "einblenden"):
             hide = action == "ausblenden"
-            if kind == "builtin":
-                db().execute("INSERT INTO qedits(quiz_id,qid,hidden,updated_by,updated_at) VALUES(?,?,?,?,?) "
-                             "ON CONFLICT(quiz_id,qid) DO UPDATE SET hidden=excluded.hidden, updated_by=excluded.updated_by, "
-                             "updated_at=excluded.updated_at", (g.quiz["id"], qid, int(hide), g.user["id"], now()))
-            else:
-                db().execute("UPDATE questions SET status=? WHERE qid=? AND quiz_id=?", ("versteckt" if hide else "frei", qid,
-                                                                                       g.quiz["id"]))
+            db().execute("UPDATE questions SET status=? WHERE qid=? AND quiz_id=?",
+                         ("versteckt" if hide else "frei", qid, g.quiz["id"]))
             if hide:
                 resolve_reports(qid, note or "Frage ausgeblendet")
             db().commit()
             flash("Frage ausgeblendet. Sie kommt in keinem Fragebogen mehr vor." if hide else "Frage wieder eingeblendet.", "ok")
             return back
-        elif action == "loeschen" and kind == "custom" and not g.quiz["pack"]:
+        elif action == "loeschen":
             resolve_reports(qid, "Frage gelöscht")
             db().execute("DELETE FROM questions WHERE qid=? AND quiz_id=?", (qid, g.quiz["id"]))
             db().commit()
             flash("Frage gelöscht.", "ok")
-            return back
-        elif action == "original" and kind == "builtin":
-            db().execute("UPDATE qedits SET topic=NULL, q=NULL, a=NULL, m=NULL, e=NULL, updated_by=?, updated_at=? "
-                         "WHERE quiz_id=? AND qid=?", (g.user["id"], now(), g.quiz["id"], qid))
-            db().execute("DELETE FROM qedits WHERE quiz_id=? AND qid=? AND hidden=0", (g.quiz["id"], qid))
-            db().commit()
-            flash("Originalfassung wiederhergestellt.", "ok")
-            return redirect(qurl(f"verwaltung/fragen/frage/{qid}"))
+            return redirect(qurl("verwaltung/fragen") + "#alle")
     reports = db().execute("SELECT r.*, u.first_name, u.last_name FROM reports r LEFT JOIN users u ON u.id=r.user_id "
                            "WHERE r.quiz_id=? AND r.qid=? ORDER BY r.status='offen' DESC, r.created_at DESC LIMIT 30",
                            (g.quiz["id"], qid)).fetchall()
-    edited = kind == "builtin" and row is not None and row["q"] is not None
-    author = None
-    if kind == "custom" and row["author_id"]:
-        author = db().execute("SELECT first_name, last_name FROM users WHERE id=?", (row["author_id"],)).fetchone()
-    return render_template("admin_frage.html", mode="frage", qid=qid, kind=kind, hidden=hidden, edited=edited, form=form,
-                           errors=errors, reports=reports, topics=quiz_topics(), reasons=REASONS, author=author, sub=None,
-                           lits=lit_choices() if kind == "custom" else [], prio=PRIO)
+    author = db().execute("SELECT first_name, last_name FROM users WHERE id=?", (row["author_id"],)).fetchone() if row and row["author_id"] else None
+    return render_template("admin_frage.html", mode="frage", qid=qid, kind="custom", hidden=hidden, edited=False,
+                           form=form, errors=errors, reports=reports, topics=quiz_topics(), reasons=REASONS,
+                           author=author, sub=None, lits=lit_choices(), prio=PRIO)
 
 
 @qz.route("/verwaltung/fragen/einreichung/<int:sid>", methods=["GET", "POST"])
@@ -3375,9 +3130,6 @@ IMPORT_MAX = 500
 def admin_questions_import():
     """Fragen aus JSON übernehmen (Format wie in quiz.js: t, q, a, m, e, k, p). Unbekannte Themen werden angelegt."""
     back = redirect(qurl("verwaltung/fragen") + "#import")
-    if g.quiz["pack"]:
-        flash("Die eingebauten Fragen dieses Quiz kommen aus dem Quiz-Paket.", "err")
-        return back
     raw = request.form.get("json") or ""
     f = request.files.get("datei")
     if f and f.filename:
@@ -3606,7 +3358,7 @@ def quiz_settings():
         flash("Der Titel braucht mindestens 3 Zeichen.", "err")
         return redirect(qurl("verwaltung") + "#einstellungen")
     accent = f.get("accent") if f.get("accent") in ACCENTS else q0["accent"]
-    vis = "gelistet" if f.get("visibility") == "gelistet" and not q0["pack"] else "privat"
+    vis = "gelistet" if f.get("visibility") == "gelistet" else "privat"
     db().execute("UPDATE quizzes SET title=?, subtitle=?, descr=?, accent=?, visibility=?, lit_name=?, board_on=?, submit_on=? "
                  "WHERE id=?", (title, clean(f.get("subtitle"), 120) or None, (f.get("descr") or "").strip()[:600] or None,
                                 accent, vis, clean(f.get("lit_name"), 40) or None, 1 if f.get("board_on") else 0,
@@ -3621,9 +3373,6 @@ def quiz_settings():
 def quiz_topics_edit():
     q0 = g.quiz
     back = redirect(qurl("verwaltung") + "#themen")
-    if q0["pack"]:
-        flash("Die Themen dieses Quiz kommen aus dem Quiz-Paket.", "err")
-        return back
     action = request.form.get("aktion")
     tn = topic_names()
     if action == "neu":
@@ -3675,9 +3424,6 @@ def quiz_topics_edit():
 def quiz_status():
     q0, action = g.quiz, request.form.get("aktion")
     back = redirect(qurl("verwaltung"))
-    if q0["pack"] and action in ("entwurf", "archivieren"):
-        flash("Ein Quiz aus einem Quiz-Paket bleibt freigeschaltet.", "err")
-        return back
     if action == "freischalten":
         if not is_creator():
             flash("Freischalten dürfen nur Quiz-Creator. Beantrage die Freischaltung.", "err")
@@ -3733,7 +3479,7 @@ def quiz_invite():
         max_uses = 1
     elif kind == "group":
         if not grp:
-            flash("Für einen Gruppenlink bitte einen Gruppennamen angeben, z. B. den Lehrgang.", "err")
+            flash("Für einen Gruppenlink bitte einen Gruppennamen angeben, z. B. die Gruppe.", "err")
             return back
         mu = request.form.get("max_uses", "").strip()
         max_uses = int(mu) if mu.isdigit() and 0 < int(mu) <= 500 else None
@@ -3803,13 +3549,10 @@ def quiz_member():
 @quiz_gate("admin", board_free=True)
 def quiz_delete():
     q0 = g.quiz
-    if q0["pack"]:
-        flash("Ein Quiz aus einem Quiz-Paket kann nicht gelöscht werden.", "err")
-        return redirect(qurl("verwaltung"))
     if (request.form.get("bestaetigung") or "").strip().lower() != q0["slug"]:
         flash(f"Zum Löschen bitte das Kürzel „{q0['slug']}“ eintippen.", "err")
         return redirect(qurl("verwaltung") + "#loeschen")
-    for t in ("progress", "quizstate", "qedits", "reports", "questions", "invites"):
+    for t in ("progress", "quizstate", "reports", "questions", "invites"):
         db().execute(f"DELETE FROM {t} WHERE quiz_id=?", (q0["id"],))
     db().execute("DELETE FROM quizzes WHERE id=?", (q0["id"],))
     db().commit()

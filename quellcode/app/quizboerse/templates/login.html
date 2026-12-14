@@ -6,7 +6,7 @@
 <div class="card">
 <h1>Anmelden</h1>
 {% if on_legacy %}<p class="lead">Die Quiz-Börse ist umgezogen nach <a href="{{ new_url }}">{{ new_host }}</a>. Hier kannst du dich weiter mit deinem bisherigen Passkey oder mit Passwort anmelden und wirst dann direkt weitergeleitet.</p>
-{% else %}<p class="lead">Neu hier? Für ein Konto brauchst du einen Einladungslink, z. B. von deiner Lehrgangsleitung.</p>{% endif %}
+{% else %}<p class="lead">Neu hier? Für ein Konto brauchst du einen Einladungslink, z. B. von einer Quiz-Verwaltung.</p>{% endif %}
 {{ pk_unavailable() }}
 <p class="alert err" data-pk-error hidden role="alert"></p>
 <div data-pk-only><button type="button" class="primary pkbtn" data-pk-login>{{ pk_icon() }} Mit Passkey anmelden</button>

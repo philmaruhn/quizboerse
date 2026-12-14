@@ -9,7 +9,7 @@
 <thead><tr><th>Quiz</th><th>Status</th><th>Mitglieder</th><th>Angelegt von</th><th></th></tr></thead>
 <tbody>
 {% for q in quizzes %}<tr>
-<td><a href="/{{ q.slug }}/">{{ q.title }}</a><span class="sub">/{{ q.slug }}{% if q.pack %} · Paket{% endif %} · {{ 'gelistet' if q.visibility == 'gelistet' else 'privat' }}</span></td>
+<td><a href="/{{ q.slug }}/">{{ q.title }}</a><span class="sub">/{{ q.slug }} · {{ 'gelistet' if q.visibility == 'gelistet' else 'privat' }}</span></td>
 <td>{% if q.status == 'frei' %}<span class="badge green">{{ QSTATES[q.status] }}</span>{% else %}<span class="status-{{ q.status }}">{{ QSTATES[q.status] }}</span>{% endif %}</td>
 <td>{{ q.nmem }}</td>
 <td>{% if q.first_name %}{{ q.first_name }} {{ q.last_name }}{% else %}–{% endif %}</td>
@@ -27,12 +27,12 @@
 <label><input type="radio" name="kind" value="group" checked><span>Gruppenlink</span></label>
 <label><input type="radio" name="kind" value="single"><span>Einzelperson</span></label>
 </div>
-<small data-kind-hint="group">Ein Link für viele, z. B. für alle aus einem Lehrgang. Gut zum Teilen in der Gruppe oder als QR-Code am Beamer.</small>
+<small data-kind-hint="group">Ein Link für viele, z. B. für eine ganze Gruppe. Gut zum Teilen in der Gruppe oder als QR-Code am Beamer.</small>
 <small data-kind-hint="single" hidden>Ein Link für genau eine Person, funktioniert nur einmal.</small>
 </div>
-<div class="fld"><label for="iquiz">Quiz</label><select id="iquiz" name="quiz"><option value="">ohne Quiz (nur Konto)</option>{% for q in invite_quizzes %}<option value="{{ q.id }}" {% if q.pack == 'san' %}selected{% endif %}>{{ q.title }}</option>{% endfor %}</select></div>
+<div class="fld"><label for="iquiz">Quiz</label><select id="iquiz" name="quiz"><option value="">ohne Quiz (nur Konto)</option>{% for q in invite_quizzes %}<option value="{{ q.id }}" >{{ q.title }}</option>{% endfor %}</select></div>
 <div class="row">
-<div class="fld"><label for="grp">Gruppe / Lehrgang</label><input type="text" id="grp" name="grp" list="groups" placeholder="z. B. San-Lehrgang Frühjahr 2027"><datalist id="groups">{% for x in groups %}<option value="{{ x }}">{% endfor %}</datalist><small>Bei Gruppenlinks Pflicht. Alle, die sich darüber anmelden, landen in dieser Gruppe.</small></div>
+<div class="fld"><label for="grp">Gruppe</label><input type="text" id="grp" name="grp" list="groups" placeholder="z. B. Lerngruppe Frühjahr 2027"><datalist id="groups">{% for x in groups %}<option value="{{ x }}">{% endfor %}</datalist><small>Bei Gruppenlinks Pflicht. Alle, die sich darüber anmelden, landen in dieser Gruppe.</small></div>
 <div class="fld"><label for="label">Notiz (nur für dich)</label><input type="text" id="label" name="label" placeholder="z. B. Name der Person oder Anlass"></div>
 </div>
 <div class="row">

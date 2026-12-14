@@ -14,9 +14,9 @@ Inhalte werden vom Betreiber über die Anwendung erstellt.
 
 ## Dateien
 
-- `quellcode/app/sanquiz/`: Flask-Anwendung, Vorlagen und statische Dateien
+- `quellcode/app/quizboerse/`: Flask-Anwendung, Vorlagen und statische Dateien
 - `quellcode/head.sh`, `quellcode/build.sh`: Installer und Build
-- `create-sanquiz-lxc.sh`: optionaler Proxmox-LXC-Installer
+- `create-quizboerse-lxc.sh`: optionaler Proxmox-LXC-Installer
 
 ## Bauen
 

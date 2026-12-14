@@ -11,13 +11,13 @@
 <div class="h"><h2>Neue Frage</h2></div>
 <p class="muted">Die Frage ist sofort im Quiz, sobald es freigeschaltet ist.</p>
 {% else %}
-<div class="h"><h2>Frage bearbeiten</h2><span class="meta">{{ ('eingebaut' if kind != 'custom' else ('eigene' if not quiz.pack and not author else 'eingereicht')) }} · {{ qid }}{% if edited %} · bearbeitet{% endif %}</span></div>
+<div class="h"><h2>Frage bearbeiten</h2><span class="meta">{{ 'eigene' if not author else 'eingereicht' }} · {{ qid }}{% if edited %} · bearbeitet{% endif %}</span></div>
 {% if hidden %}<p class="alert warn">Diese Frage ist ausgeblendet und kommt in keinem Fragebogen vor.</p>{% endif %}
 {% if author %}<p class="muted">Eingereicht von {{ author.first_name }} {{ author.last_name }}.</p>{% endif %}
 {% endif %}
 {{ errors_box(errors) }}
 <form method="post" class="form">{{ csrf_field() }}
-{{ question_fields(form, topics, show_source=(kind == 'custom'), lits=lits, prio=prio if (kind == 'custom' and not quiz.pack) or mode == 'neu' else None) }}
+{{ question_fields(form, topics, show_source=True, lits=lits, prio=prio) }}
 {% if mode != 'neu' %}<div class="fld"><label for="note">{{ 'Hinweis an die Person (optional)' if mode == 'einreichung' else 'Notiz zu den Meldungen (optional)' }}</label><input type="text" id="note" name="note" maxlength="300" placeholder="{{ 'z. B. Antwort leicht umformuliert' if mode == 'einreichung' else 'z. B. Erklärung ergänzt' }}"></div>{% endif %}
 {% if mode == 'frage' and reports|selectattr('status', 'equalto', 'offen')|list %}<label class="check"><input type="checkbox" name="meldungen" value="1" checked><span>Offene Meldungen zu dieser Frage beim Speichern als erledigt markieren</span></label>{% endif %}
 <div class="btnrow end">
@@ -29,7 +29,7 @@
 <button type="submit" name="aktion" value="speichern" class="ghost small">Nur speichern</button>
 <button type="submit" name="aktion" value="freigeben" class="primary noarrow">Freigeben</button>
 {% else %}
-{% if kind == 'custom' and not quiz.pack %}<button type="submit" name="aktion" value="loeschen" class="danger" formnovalidate data-confirm="Frage endgültig löschen?">Löschen</button>{% endif %}
+{% if kind == 'custom'}<button type="submit" name="aktion" value="loeschen" class="danger" formnovalidate data-confirm="Frage endgültig löschen?">Löschen</button>{% endif %}
 {% if edited %}<button type="submit" name="aktion" value="original" class="ghost small" formnovalidate>Original wiederherstellen</button>{% endif %}
 {% if hidden %}<button type="submit" name="aktion" value="einblenden" class="ghost small" formnovalidate>Wieder einblenden</button>
 {% else %}<button type="submit" name="aktion" value="ausblenden" class="danger" formnovalidate>Ausblenden</button>{% endif %}

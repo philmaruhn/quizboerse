@@ -2,20 +2,20 @@
 #
 # Quiz-Börse mit Nutzerverwaltung: Installation in einem Debian- oder Ubuntu-LXC
 #
-#   bash install-sanquiz.sh                                  -> Port 80, Domain = hostname -f
-#   bash install-sanquiz.sh --domain quiz.example.de         -> andere Domain (für Passkeys); die bisherige Domain
+#   bash install-quizboerse.sh                                  -> Port 80, Domain = hostname -f
+#   bash install-quizboerse.sh --domain quiz.example.de         -> andere Domain (für Passkeys); die bisherige Domain
 #                                                               kann für alte Passkeys als Anmeldeseite erhalten bleiben
-#   bash install-sanquiz.sh --legacy alt.example.de=san      -> alte Domain ausdrücklich an ein Quiz binden
-#   bash install-sanquiz.sh --port 8080                      -> anderer Port
-#   bash install-sanquiz.sh --new-setup-code                 -> neuen Einrichtungscode erzeugen
-#   bash install-sanquiz.sh --uninstall [--purge]            -> entfernen (--purge löscht auch alle Konten)
-#   bash install-sanquiz.sh --backup [DATEI]                 -> Sicherung aller Konten und Lernstände
-#   bash install-sanquiz.sh --restore DATEI                  -> installieren und Sicherung einspielen (Umzug)
+#   bash install-quizboerse.sh --legacy alt.example.de=quiz-slug      -> alte Domain ausdrücklich an ein Quiz binden
+#   bash install-quizboerse.sh --port 8080                      -> anderer Port
+#   bash install-quizboerse.sh --new-setup-code                 -> neuen Einrichtungscode erzeugen
+#   bash install-quizboerse.sh --uninstall [--purge]            -> entfernen (--purge löscht auch alle Konten)
+#   bash install-quizboerse.sh --backup [DATEI]                 -> Sicherung aller Konten und Lernstände
+#   bash install-quizboerse.sh --restore DATEI                  -> installieren und Sicherung einspielen (Umzug)
 #
 # Was passiert:
 #   - nginx + Python-Pakete aus Debian (flask, waitress, argon2, pyotp, segno, cbor2, cryptography)
-#   - App nach /opt/sanquiz, Daten (SQLite) nach /var/lib/sanquiz, Konfiguration nach /etc/sanquiz
-#   - systemd-Dienst "sanquiz" (eigener Systembenutzer, abgeschottet), nginx davor auf Port 80
+#   - App nach /opt/quizboerse, Daten (SQLite) nach /var/lib/quizboerse, Konfiguration nach /etc/quizboerse
+#   - systemd-Dienst "quizboerse" (eigener Systembenutzer, abgeschottet), nginx davor auf Port 80
 #   - Beim ersten Mal wird ein Einrichtungscode ausgegeben. Damit legst du auf der Website
 #     dein Verwaltungskonto an, danach ist die Website aktiv.
 #   - Ein erneuter Aufruf aktualisiert die Anwendung, Konten und Lernstände bleiben erhalten.
@@ -33,12 +33,12 @@ NEW_CODE=0
 LEGACY=""
 RESTORE=""
 BACKUP_OUT=""
-APP_DIR="/opt/sanquiz"
-DATA_DIR="/var/lib/sanquiz"
-CONF_DIR="/etc/sanquiz"
-CONF="$CONF_DIR/sanquiz.conf"
-SITE="sanquiz"
-STATE="/etc/nginx/.sanquiz-state"
+APP_DIR="/opt/quizboerse"
+DATA_DIR="/var/lib/quizboerse"
+CONF_DIR="/etc/quizboerse"
+CONF="$CONF_DIR/quizboerse.conf"
+SITE="quizboerse"
+STATE="/etc/nginx/.quizboerse-state"
 APP_PORT=8090
 SHA256="@@SHA256@@"
 
@@ -47,7 +47,7 @@ warn() { printf 'Hinweis: %s\n' "$*" >&2; }
 die()  { printf 'Fehler: %s\n' "$*" >&2; exit 1; }
 usage() {
   printf '%s\n' \
-    "Aufruf: bash install-sanquiz.sh [Optionen]" \
+    "Aufruf: bash install-quizboerse.sh [Optionen]" \
     "  --domain NAME        Domain, unter der die Seite per HTTPS erreichbar ist (Standard: hostname -f)" \
     "  --port N             Port für nginx in diesem Container (Standard 80)" \
     "  --legacy HOST=KÜRZEL alte Domain, die zum Quiz KÜRZEL weiterleitet (dort gehen alte Passkeys weiter)" \
@@ -73,7 +73,7 @@ while [ $# -gt 0 ]; do
                  if [ $# -ge 2 ] && [ "${2#-}" = "$2" ]; then BACKUP_OUT="$2"; shift; fi; shift ;;
     --restore)   [ $# -ge 2 ] || die "--restore braucht eine Sicherungsdatei."; RESTORE="$2"; shift 2 ;;
     -h|--help)   usage; exit 0 ;;
-    *) die "Unbekannte Option '$1'. Hilfe: bash install-sanquiz.sh --help" ;;
+    *) die "Unbekannte Option '$1'. Hilfe: bash install-quizboerse.sh --help" ;;
   esac
 done
 
@@ -89,20 +89,20 @@ reload_nginx() {
 
 # ---------------------------------------------------------------- Sicherung
 if [ "$ACTION" = "backup" ]; then
-  [ -f "$DATA_DIR/sanquiz.db" ] || die "Keine Datenbank in $DATA_DIR gefunden. Ist das Quiz hier installiert?"
-  [ -n "$BACKUP_OUT" ] || BACKUP_OUT="/root/sanquiz-backup-$(date +%Y%m%d-%H%M).tar.gz"
+  [ -f "$DATA_DIR/quizboerse.db" ] || die "Keine Datenbank in $DATA_DIR gefunden. Ist das Quiz hier installiert?"
+  [ -n "$BACKUP_OUT" ] || BACKUP_OUT="/root/quizboerse-backup-$(date +%Y%m%d-%H%M).tar.gz"
   TMPB="$(mktemp -d)"
   trap 'rm -rf "$TMPB"' EXIT
   # Konsistente Kopie auch im laufenden Betrieb (SQLite-Backup-API).
   python3 -I -c 'import sqlite3,sys
 src=sqlite3.connect(sys.argv[1]); dst=sqlite3.connect(sys.argv[2]); src.backup(dst); dst.close(); src.close()' \
-    "$DATA_DIR/sanquiz.db" "$TMPB/sanquiz.db"
+    "$DATA_DIR/quizboerse.db" "$TMPB/quizboerse.db"
   [ -f "$DATA_DIR/secret-key" ] && cp "$DATA_DIR/secret-key" "$TMPB/secret-key"
-  [ -f "$CONF" ] && cp "$CONF" "$TMPB/sanquiz.conf"
-  printf 'sanquiz-backup 1\n%s\n' "$(date -Is)" > "$TMPB/VERSION"
+  [ -f "$CONF" ] && cp "$CONF" "$TMPB/quizboerse.conf"
+  printf 'quizboerse-backup 1\n%s\n' "$(date -Is)" > "$TMPB/VERSION"
   ( umask 077; tar -czf "$BACKUP_OUT" -C "$TMPB" . )
   chmod 600 "$BACKUP_OUT"
-  N="$(python3 -I -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("SELECT COUNT(*) FROM users").fetchone()[0])' "$TMPB/sanquiz.db")"
+  N="$(python3 -I -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("SELECT COUNT(*) FROM users").fetchone()[0])' "$TMPB/quizboerse.db")"
   printf '\nSicherung erstellt: %s (%s Konten)\n' "$BACKUP_OUT" "$N"
   printf 'Die Datei enthält Passwort-Hashes und App-Schlüssel: sicher aufbewahren und nicht weitergeben.\n'
   exit 0
@@ -111,8 +111,8 @@ fi
 # ---------------------------------------------------------------- Deinstallation
 if [ "$ACTION" = "uninstall" ]; then
   info "Entferne das Quiz"
-  systemctl disable --now sanquiz >/dev/null 2>&1 || true
-  rm -f /etc/systemd/system/sanquiz.service
+  systemctl disable --now quizboerse >/dev/null 2>&1 || true
+  rm -f /etc/systemd/system/quizboerse.service
   systemctl daemon-reload
   rm -f "/etc/nginx/sites-enabled/$SITE" "/etc/nginx/sites-available/$SITE"
   if [ -f "$STATE" ] && grep -qx 'default_disabled=1' "$STATE" && [ -e /etc/nginx/sites-available/default ]; then
@@ -120,10 +120,10 @@ if [ "$ACTION" = "uninstall" ]; then
     echo "nginx-Standardseite wieder aktiviert."
   fi
   rm -f "$STATE"
-  rm -rf "$APP_DIR" "$APP_DIR.new" "$APP_DIR.old" /var/www/sanquiz
+  rm -rf "$APP_DIR" "$APP_DIR.new" "$APP_DIR.old" /var/www/quizboerse
   if [ "$PURGE" = 1 ]; then
     rm -rf "$DATA_DIR" "$CONF_DIR"
-    userdel sanquiz >/dev/null 2>&1 || true
+    userdel quizboerse >/dev/null 2>&1 || true
     echo "Alle Konten, Lernstände und die Konfiguration wurden gelöscht."
   else
     echo "Konten und Lernstände bleiben in $DATA_DIR erhalten (endgültig löschen: --uninstall --purge)."
@@ -139,15 +139,15 @@ if [ -n "$RESTORE" ]; then
   [ -f "$RESTORE" ] || die "Sicherungsdatei '$RESTORE' nicht gefunden."
   RESTORE_DIR="$(mktemp -d)"
   # shellcheck disable=SC2046  # Liste optionaler Dateinamen, Aufteilen ist gewollt
-  tar -xzf "$RESTORE" -C "$RESTORE_DIR" --no-same-owner --no-same-permissions ./sanquiz.db ./VERSION \
-      $(tar -tzf "$RESTORE" | grep -Ex '\./(secret-key|sanquiz\.conf)' || true) 2>/dev/null \
+  tar -xzf "$RESTORE" -C "$RESTORE_DIR" --no-same-owner --no-same-permissions ./quizboerse.db ./VERSION \
+      $(tar -tzf "$RESTORE" | grep -Ex '\./(secret-key|quizboerse\.conf)' || true) 2>/dev/null \
     || die "'$RESTORE' ist keine Sicherung der Quiz-Börse."
-  grep -q '^sanquiz-backup 1$' "$RESTORE_DIR/VERSION" || die "'$RESTORE' ist keine Sicherung der Quiz-Börse."
+  grep -q '^quizboerse-backup 1$' "$RESTORE_DIR/VERSION" || die "'$RESTORE' ist keine Sicherung der Quiz-Börse."
   python3 -I -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); assert c.execute("PRAGMA integrity_check").fetchone()[0]=="ok"; c.execute("SELECT COUNT(*) FROM users")' \
-    "$RESTORE_DIR/sanquiz.db" 2>/dev/null || die "Die Datenbank in der Sicherung ist beschädigt."
+    "$RESTORE_DIR/quizboerse.db" 2>/dev/null || die "Die Datenbank in der Sicherung ist beschädigt."
   # Ohne --domain die Domain aus der Sicherung übernehmen (Passkeys hängen an der Domain).
-  if [ -z "$DOMAIN" ] && [ -f "$RESTORE_DIR/sanquiz.conf" ] && [ ! -f "$CONF" ]; then
-    DOMAIN="$(sed -n 's#^BASE_URL=https\{0,1\}://\([^/:]*\).*#\1#p' "$RESTORE_DIR/sanquiz.conf" | head -1)"
+  if [ -z "$DOMAIN" ] && [ -f "$RESTORE_DIR/quizboerse.conf" ] && [ ! -f "$CONF" ]; then
+    DOMAIN="$(sed -n 's#^BASE_URL=https\{0,1\}://\([^/:]*\).*#\1#p' "$RESTORE_DIR/quizboerse.conf" | head -1)"
   fi
 fi
 case "$PORT" in ''|*[!0-9]*) die "PORT muss eine Zahl sein, angegeben: '$PORT'." ;; esac
@@ -189,44 +189,36 @@ fi
 [ -d /etc/nginx/sites-available ] || die "nginx ist nicht im Debian-Layout installiert (sites-available fehlt)."
 
 info "Entpacke die Anwendung"
-id sanquiz >/dev/null 2>&1 || useradd --system --home-dir "$DATA_DIR" --no-create-home --shell /usr/sbin/nologin sanquiz
+id quizboerse >/dev/null 2>&1 || useradd --system --home-dir "$DATA_DIR" --no-create-home --shell /usr/sbin/nologin quizboerse
 install -d -m 755 /opt
 rm -rf "$APP_DIR.new" "$APP_DIR.old"
-STAGE="$(mktemp -d /opt/.sanquiz.XXXXXX)"
+STAGE="$(mktemp -d /opt/.quizboerse.XXXXXX)"
 ARCHIVE="$STAGE.tgz"
 trap 'rm -rf "$STAGE" "$ARCHIVE"' EXIT
-base64 -d > "$ARCHIVE" 2>/dev/null <<'__SANQUIZ_PAYLOAD__' || die "Die eingebettete Anwendung lässt sich nicht lesen. Wurde das Skript vollständig kopiert?"
+base64 -d > "$ARCHIVE" 2>/dev/null <<'__QUIZBOERSE_PAYLOAD__' || die "Die eingebettete Anwendung lässt sich nicht lesen. Wurde das Skript vollständig kopiert?"
 @@PAYLOAD@@
-__SANQUIZ_PAYLOAD__
+__QUIZBOERSE_PAYLOAD__
 echo "$SHA256  $ARCHIVE" | sha256sum -c - >/dev/null 2>&1 || die "Die Prüfsumme stimmt nicht. Wurde das Skript vollständig kopiert?"
 tar -xzf "$ARCHIVE" -C "$STAGE" --no-same-owner --no-same-permissions
-[ -s "$STAGE/sanquiz/app.py" ] || die "app.py fehlt im Paket."
+[ -s "$STAGE/quizboerse/app.py" ] || die "app.py fehlt im Paket."
 find "$STAGE" -type d -exec chmod 755 {} + ; find "$STAGE" -type f -exec chmod 644 {} +
 chmod 755 "$STAGE"
 
-install -d -m 750 -o root -g sanquiz "$CONF_DIR"
-install -d -m 700 -o sanquiz -g sanquiz "$DATA_DIR"
-# Alte Domains (Quiz-Börse): bisherige Einträge behalten, beim Domainwechsel die alte Domain dazunehmen.
-OLD_LEGACY=""; PREV_DOMAIN=""
-if [ -f "$CONF" ]; then
-  OLD_LEGACY="$(sed -n 's/^LEGACY_HOSTS=//p' "$CONF" | head -1)"
-  PREV_DOMAIN="$(sed -n 's#^BASE_URL=https\{0,1\}://\([^/:]*\).*#\1#p' "$CONF" | head -1)"
-fi
+install -d -m 750 -o root -g quizboerse "$CONF_DIR"
+install -d -m 700 -o quizboerse -g quizboerse "$DATA_DIR"
+# Alte Domains bleiben nur dann als Anmelde-Brücke aktiv, wenn sie explizit konfiguriert sind.
+OLD_LEGACY=""
+if [ -f "$CONF" ]; then OLD_LEGACY="$(sed -n 's/^LEGACY_HOSTS=//p' "$CONF" | head -1)"; fi
 NEW_LEGACY="$OLD_LEGACY"
-if [ -n "$PREV_DOMAIN" ] && [ "$PREV_DOMAIN" != "$DOMAIN" ]; then
-  NEW_LEGACY="${NEW_LEGACY:+$NEW_LEGACY,}$PREV_DOMAIN=san"
-fi
 [ -n "$LEGACY" ] && NEW_LEGACY="${NEW_LEGACY:+$NEW_LEGACY,}$LEGACY"
 # doppelte Hosts entfernen (der letzte Eintrag gewinnt), die neue Domain selbst ist nie „alt“
 NEW_LEGACY="$(printf '%s' "$NEW_LEGACY" | tr ',' '\n' | awk -F= -v d="$DOMAIN" 'NF==2 && $1!="" && $2!="" && tolower($1)!=tolower(d) {m[tolower($1)]=tolower($2); if(!(tolower($1) in o)){o[tolower($1)]=++n; k[n]=tolower($1)}} END{for(i=1;i<=n;i++) printf "%s%s=%s", (i>1?",":""), k[i], m[k[i]]}')"
 for pair in $(printf '%s' "$NEW_LEGACY" | tr ',' ' '); do
-  case "$pair" in *.*=[a-z]*) ;; *) die "--legacy: '$pair' ist nicht HOST=KÜRZEL (z. B. alt.example.de=san)." ;; esac
+  case "$pair" in *.*=[a-z]*) ;; *) die "--legacy: '$pair' ist nicht HOST=KÜRZEL (z. B. alt.example.de=quiz-slug)." ;; esac
 done
 if [ ! -f "$CONF" ] || ! grep -qx "BASE_URL=https://$DOMAIN" "$CONF" || [ "$NEW_LEGACY" != "$OLD_LEGACY" ]; then
-  [ -n "$PREV_DOMAIN" ] && [ "$PREV_DOMAIN" != "$DOMAIN" ] && \
-    warn "Neue Domain $DOMAIN. Unter $PREV_DOMAIN kann man sich weiter anmelden (auch mit alten Passkeys) und wird weitergeleitet."
   cat > "$CONF" <<EOF
-# Quiz-Börse, erzeugt von install-sanquiz.sh
+# Quiz-Börse, erzeugt von install-quizboerse.sh
 # Öffentliche HTTPS-Adresse (über den externen Proxy). Passkeys sind an diese Domain gebunden.
 BASE_URL=https://$DOMAIN
 DATA_DIR=$DATA_DIR
@@ -235,23 +227,23 @@ LISTEN_PORT=$APP_PORT
 # Alte Domains: HOST=QUIZ-KÜRZEL, durch Komma getrennt. Dort bleibt die Anmeldung (alte Passkeys), danach Weiterleitung.
 LEGACY_HOSTS=$NEW_LEGACY
 EOF
-  chown root:sanquiz "$CONF"; chmod 640 "$CONF"
+  chown root:quizboerse "$CONF"; chmod 640 "$CONF"
 fi
 
 if [ -n "$RESTORE_DIR" ]; then
   info "Spiele die Sicherung ein"
   OLD_DOMAIN=""
-  [ -f "$RESTORE_DIR/sanquiz.conf" ] && OLD_DOMAIN="$(sed -n 's#^BASE_URL=https\{0,1\}://\([^/:]*\).*#\1#p' "$RESTORE_DIR/sanquiz.conf" | head -1)"
-  systemctl stop sanquiz >/dev/null 2>&1 || true
-  if [ -f "$DATA_DIR/sanquiz.db" ]; then
-    mv "$DATA_DIR/sanquiz.db" "$DATA_DIR/sanquiz.db.vor-restore-$(date +%Y%m%d-%H%M%S)"
+  [ -f "$RESTORE_DIR/quizboerse.conf" ] && OLD_DOMAIN="$(sed -n 's#^BASE_URL=https\{0,1\}://\([^/:]*\).*#\1#p' "$RESTORE_DIR/quizboerse.conf" | head -1)"
+  systemctl stop quizboerse >/dev/null 2>&1 || true
+  if [ -f "$DATA_DIR/quizboerse.db" ]; then
+    mv "$DATA_DIR/quizboerse.db" "$DATA_DIR/quizboerse.db.vor-restore-$(date +%Y%m%d-%H%M%S)"
   fi
-  rm -f "$DATA_DIR/sanquiz.db-wal" "$DATA_DIR/sanquiz.db-shm"
-  install -m 600 -o sanquiz -g sanquiz "$RESTORE_DIR/sanquiz.db" "$DATA_DIR/sanquiz.db"
-  [ -f "$RESTORE_DIR/secret-key" ] && install -m 600 -o sanquiz -g sanquiz "$RESTORE_DIR/secret-key" "$DATA_DIR/secret-key"
+  rm -f "$DATA_DIR/quizboerse.db-wal" "$DATA_DIR/quizboerse.db-shm"
+  install -m 600 -o quizboerse -g quizboerse "$RESTORE_DIR/quizboerse.db" "$DATA_DIR/quizboerse.db"
+  [ -f "$RESTORE_DIR/secret-key" ] && install -m 600 -o quizboerse -g quizboerse "$RESTORE_DIR/secret-key" "$DATA_DIR/secret-key"
   # Alte Anmeldungen gelten auf dem neuen Server nicht weiter.
-  python3 -I -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute("DELETE FROM sessions"); c.execute("DELETE FROM challenges"); c.commit()' "$DATA_DIR/sanquiz.db"
-  chown sanquiz:sanquiz "$DATA_DIR/sanquiz.db"
+  python3 -I -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute("DELETE FROM sessions"); c.execute("DELETE FROM challenges"); c.commit()' "$DATA_DIR/quizboerse.db"
+  chown quizboerse:quizboerse "$DATA_DIR/quizboerse.db"
   rm -rf "$RESTORE_DIR"
   if [ -n "$OLD_DOMAIN" ] && [ "$OLD_DOMAIN" != "$DOMAIN" ]; then
     warn "Die Sicherung stammt von $OLD_DOMAIN, die neue Domain ist $DOMAIN. Passkeys funktionieren"
@@ -261,20 +253,20 @@ fi
 
 # Ist die Website schon aktiv (Verwaltungskonto fertig eingerichtet)?
 ACTIVE=0
-if [ -f "$DATA_DIR/sanquiz.db" ]; then
+if [ -f "$DATA_DIR/quizboerse.db" ]; then
   ACTIVE="$(python3 -I -c 'import sqlite3,sys
 try:
     r=sqlite3.connect(sys.argv[1]).execute("SELECT value FROM settings WHERE key=?",("active",)).fetchone()
     print(1 if r and r[0]=="1" else 0)
 except Exception:
-    print(0)' "$DATA_DIR/sanquiz.db")"
+    print(0)' "$DATA_DIR/quizboerse.db")"
 fi
 SETUP_CODE=""
 if [ "$ACTIVE" != 1 ]; then
   if [ "$NEW_CODE" = 1 ] || [ ! -s "$DATA_DIR/setup-token" ]; then
     SETUP_CODE="$(python3 -I -c 'import secrets; a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; print("-".join("".join(secrets.choice(a) for _ in range(4)) for _ in range(4)))')"
     ( umask 077; printf '%s\n' "$SETUP_CODE" > "$DATA_DIR/setup-token" )
-    chown sanquiz:sanquiz "$DATA_DIR/setup-token"
+    chown quizboerse:quizboerse "$DATA_DIR/setup-token"
   else
     SETUP_CODE="$(cat "$DATA_DIR/setup-token")"
   fi
@@ -289,20 +281,20 @@ if [ -d "$APP_DIR" ]; then
 else
   mv "$STAGE" "$APP_DIR"
 fi
-rm -rf /var/www/sanquiz   # alte, statische Version ohne Konten
+rm -rf /var/www/quizboerse   # alte, statische Version ohne Konten
 
-info "Richte den Dienst sanquiz ein"
-cat > /etc/systemd/system/sanquiz.service <<EOF
+info "Richte den Dienst quizboerse ein"
+cat > /etc/systemd/system/quizboerse.service <<EOF
 [Unit]
 Description=Quiz-Börse (Nutzerverwaltung, Lernstand)
 After=network.target
 
 [Service]
-User=sanquiz
-Group=sanquiz
-Environment=SANQUIZ_CONFIG=$CONF
+User=quizboerse
+Group=quizboerse
+Environment=QUIZBOERSE_CONFIG=$CONF
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/usr/bin/python3 $APP_DIR/sanquiz/app.py
+ExecStart=/usr/bin/python3 $APP_DIR/quizboerse/app.py
 Restart=on-failure
 RestartSec=3
 UMask=0077
@@ -325,8 +317,8 @@ SystemCallArchitectures=native
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-systemctl enable sanquiz >/dev/null 2>&1
-systemctl restart sanquiz
+systemctl enable quizboerse >/dev/null 2>&1
+systemctl restart quizboerse
 
 info "Richte nginx auf Port $PORT ein"
 V6=""
@@ -335,9 +327,9 @@ NCONF="/etc/nginx/sites-available/$SITE"
 PREV_CONF=""
 [ -f "$NCONF" ] && PREV_CONF="$(cat "$NCONF")"
 cat > "$NCONF" <<EOF
-# Quiz-Börse, erzeugt von install-sanquiz.sh
+# Quiz-Börse, erzeugt von install-quizboerse.sh
 # Vom externen Proxy kommt X-Forwarded-Proto: https, sonst gilt das eigene Schema.
-map \$http_x_forwarded_proto \$sanquiz_proto {
+map \$http_x_forwarded_proto \$quizboerse_proto {
     default \$http_x_forwarded_proto;
     ""      \$scheme;
 }
@@ -363,7 +355,7 @@ $V6
         add_header X-Content-Type-Options "nosniff" always;
     }
     location /static/ {
-        alias $APP_DIR/sanquiz/static/;
+        alias $APP_DIR/quizboerse/static/;
         add_header Cache-Control "public, max-age=86400" always;
         add_header X-Content-Type-Options "nosniff" always;
     }
@@ -374,7 +366,7 @@ $V6
         proxy_pass http://127.0.0.1:$APP_PORT;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
-        proxy_set_header X-Forwarded-Proto \$sanquiz_proto;
+        proxy_set_header X-Forwarded-Proto \$quizboerse_proto;
         proxy_set_header X-Forwarded-For "";
         proxy_read_timeout 60s;
     }
@@ -384,7 +376,7 @@ $V6
         proxy_pass http://127.0.0.1:$APP_PORT;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
-        proxy_set_header X-Forwarded-Proto \$sanquiz_proto;
+        proxy_set_header X-Forwarded-Proto \$quizboerse_proto;
         proxy_set_header X-Forwarded-For "";
         proxy_read_timeout 60s;
     }
@@ -392,7 +384,7 @@ $V6
         proxy_pass http://127.0.0.1:$APP_PORT;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
-        proxy_set_header X-Forwarded-Proto \$sanquiz_proto;
+        proxy_set_header X-Forwarded-Proto \$quizboerse_proto;
         proxy_set_header X-Forwarded-For "";
         proxy_read_timeout 30s;
     }
@@ -424,7 +416,7 @@ for _ in $(seq 1 15); do
   if fetch /healthz | tail -1 | grep -x ok >/dev/null; then OK=1; break; fi
   sleep 1
 done
-[ "$OK" = 1 ] || die "Die Anwendung antwortet nicht. Siehe: journalctl -u sanquiz -n 30"
+[ "$OK" = 1 ] || die "Die Anwendung antwortet nicht. Siehe: journalctl -u quizboerse -n 30"
 fetch /fonts/source-sans-3.woff2 | sed -n 1p | grep ' 200 ' >/dev/null || warn "Die Schrift wird nicht ausgeliefert."
 
 PORTSUFFIX=""; [ "$PORT" = "80" ] || PORTSUFFIX=":$PORT"

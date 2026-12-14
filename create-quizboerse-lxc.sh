@@ -2,26 +2,26 @@
 #
 # Quiz-Börse: LXC auf einem Proxmox-VE-Host anlegen und das Quiz darin installieren
 #
-# Auf dem Proxmox-Host als root ausführen, install-sanquiz.sh muss im selben Ordner liegen:
+# Auf dem Proxmox-Host als root ausführen, install-quizboerse.sh muss im selben Ordner liegen:
 #
-#   bash create-sanquiz-lxc.sh                                  (fragt Domain, ID, Interface und IP ab)
-#   bash create-sanquiz-lxc.sh --domain quiz.example.de
-#   bash create-sanquiz-lxc.sh --domain quiz.example.de --ip 192.168.1.50/24 --gw 192.168.1.1
-#   bash create-sanquiz-lxc.sh --domain quiz.example.de --restore sanquiz-backup-....tar.gz   (Umzug)
+#   bash create-quizboerse-lxc.sh                                  (fragt Domain, ID, Interface und IP ab)
+#   bash create-quizboerse-lxc.sh --domain quiz.example.de
+#   bash create-quizboerse-lxc.sh --domain quiz.example.de --ip 192.168.1.50/24 --gw 192.168.1.1
+#   bash create-quizboerse-lxc.sh --domain quiz.example.de --restore quizboerse-backup-....tar.gz   (Umzug)
 #
 # Was passiert:
 #   1. Neueste Debian-13-Vorlage holen (sonst Debian 12)
 #   2. Unprivilegierten Container anlegen (1 Kern, 512 MB RAM, 4 GB Disk, startet mit dem Host)
 #   3. Container starten, auf Netzwerk warten, System aktualisieren
-#   4. install-sanquiz.sh hineinkopieren und ausführen (optional mit Sicherung)
+#   4. install-quizboerse.sh hineinkopieren und ausführen (optional mit Sicherung)
 #
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
-INSTALLER="$HERE/install-sanquiz.sh"
+INSTALLER="$HERE/install-quizboerse.sh"
 
 CTID=""
-HOSTNAME_CT="sanhelfer-quiz"
+HOSTNAME_CT="quizboerse"
 DOMAIN=""
 STORAGE=""
 TPL_STORAGE=""
@@ -43,12 +43,12 @@ warn() { printf 'Hinweis: %s\n' "$*" >&2; }
 die()  { printf 'Fehler: %s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'EOF'
-Aufruf: bash create-sanquiz-lxc.sh [Optionen]
+Aufruf: bash create-quizboerse-lxc.sh [Optionen]
 Ohne Optionen fragt das Skript Domain, Container-ID, Netzwerk-Interface und IP-Adresse ab.
 
   --domain NAME        öffentliche Domain, die dein Proxy per HTTPS ausliefert
   --ctid N             Container-ID (Standard: nächste freie)
-  --hostname NAME      Hostname des Containers (Standard: sanhelfer-quiz)
+  --hostname NAME      Hostname des Containers (Standard: quizboerse)
   --storage NAME       Speicher für die Container-Disk (Standard: erster passender, z. B. local-lvm)
   --template-storage N Speicher für die Vorlage (Standard: erster mit Vorlagen, z. B. local)
   --bridge NAME        Netzwerk-Interface bzw. Brücke, z. B. vmbr0
@@ -60,7 +60,7 @@ Ohne Optionen fragt das Skript Domain, Container-ID, Netzwerk-Interface und IP-A
   --memory MB          Arbeitsspeicher (Standard: 512)
   --disk GB            Disk-Größe (Standard: 4)
   --ssh-key DATEI      öffentlichen SSH-Schlüssel für root im Container hinterlegen
-  --restore DATEI      Sicherung (von install-sanquiz.sh --backup) einspielen
+  --restore DATEI      Sicherung (von install-quizboerse.sh --backup) einspielen
   -y, --yes            nicht nachfragen
 EOF
 }
@@ -84,15 +84,15 @@ while [ $# -gt 0 ]; do
     --restore) RESTORE="${2:-}"; shift 2 ;;
     -y|--yes) YES=1; shift ;;
     -h|--help) usage; exit 0 ;;
-    *) die "Unbekannte Option '$1'. Hilfe: bash create-sanquiz-lxc.sh --help" ;;
+    *) die "Unbekannte Option '$1'. Hilfe: bash create-quizboerse-lxc.sh --help" ;;
   esac
 done
 
 # ------------------------------------------------------------------ Prüfungen
 [ "$(id -u)" -eq 0 ] || die "Bitte als root auf dem Proxmox-Host ausführen."
 command -v pct >/dev/null 2>&1 && command -v pveam >/dev/null 2>&1 || die "pct/pveam fehlen. Das Skript läuft nur auf einem Proxmox-VE-Host."
-[ -f "$INSTALLER" ] || die "install-sanquiz.sh nicht gefunden. Es muss neben diesem Skript liegen ($HERE)."
-bash -n "$INSTALLER" || die "install-sanquiz.sh ist beschädigt."
+[ -f "$INSTALLER" ] || die "install-quizboerse.sh nicht gefunden. Es muss neben diesem Skript liegen ($HERE)."
+bash -n "$INSTALLER" || die "install-quizboerse.sh ist beschädigt."
 
 # ------------------------------------------------------------------ Abfragen
 INTERACTIVE=0
@@ -245,14 +245,14 @@ pct exec "$CTID" -- bash -c 'export DEBIAN_FRONTEND=noninteractive; apt-get upda
 pct exec "$CTID" -- bash -c "grep -q ' $DOMAIN' /etc/hosts || echo '127.0.1.1 $DOMAIN $HOSTNAME_CT' >> /etc/hosts"
 
 info "Installiere das Quiz"
-pct push "$CTID" "$INSTALLER" /root/install-sanquiz.sh --perms 700
+pct push "$CTID" "$INSTALLER" /root/install-quizboerse.sh --perms 700
 ARGS=(--domain "$DOMAIN")
 if [ -n "$RESTORE" ]; then
-  pct push "$CTID" "$RESTORE" /root/sanquiz-restore.tar.gz --perms 600
-  ARGS+=(--restore /root/sanquiz-restore.tar.gz)
+  pct push "$CTID" "$RESTORE" /root/quizboerse-restore.tar.gz --perms 600
+  ARGS+=(--restore /root/quizboerse-restore.tar.gz)
 fi
-pct exec "$CTID" -- bash /root/install-sanquiz.sh "${ARGS[@]}"
-[ -z "$RESTORE" ] || pct exec "$CTID" -- rm -f /root/sanquiz-restore.tar.gz
+pct exec "$CTID" -- bash /root/install-quizboerse.sh "${ARGS[@]}"
+[ -z "$RESTORE" ] || pct exec "$CTID" -- rm -f /root/quizboerse-restore.tar.gz
 
 CLEANUP=0
 CT_IP="$(pct exec "$CTID" -- hostname -I 2>/dev/null | awk '{print $1}')"
@@ -265,7 +265,7 @@ Container $CTID ($HOSTNAME_CT) läuft.
   root-Passwort:    $ROOTPW
                     (nur für die Proxmox-Konsole, bitte notieren oder ändern: pct exec $CTID -- passwd)
   Konsole:          pct enter $CTID
-  Sicherung:        pct exec $CTID -- bash /root/install-sanquiz.sh --backup
+  Sicherung:        pct exec $CTID -- bash /root/install-quizboerse.sh --backup
 ────────────────────────────────────────────────────────────
 EOF
 if [ "$IP" = "dhcp" ]; then

@@ -9,7 +9,7 @@
   if (!vids.length) return;
   var still = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
   var conn = navigator.connection;
-  var KEY = "sanquiz-avatar-gespielt";
+  var KEY = "quizboerse-avatar-gespielt";
   var played = {};
   try { played = JSON.parse(sessionStorage.getItem(KEY) || "{}") || {}; } catch (e) { played = {}; }
   var before = Object.assign({}, played);     // was vor dieser Seite schon lief, startet hier nicht von selbst

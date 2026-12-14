@@ -866,7 +866,7 @@ input[type=search]:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 4
 .fld .okhaken{display:inline-flex;align-items:center;margin:0;font-size:14px;font-weight:650}
 .fld .okhaken input{flex:none}
 
-/* Reaktives Band (static/band.js): Canvas ersetzt die ruhende EKG-Linie */
+/* Farbband der Quiz-Börse */
 .band .band-live{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .band.live>svg{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .band .band-live{opacity:.8}}
@@ -913,7 +913,7 @@ dialog.sheet .avinfo.err{color:var(--bad);font-weight:600}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 button[data-avatar-submit][disabled]{opacity:.75;cursor:progress}
 
-/* ---------------- Lern-Kompass ---------------- */
+/* ---------------- Fachliteratur ---------------- */
 .vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 :root{--r-sl:#F4CF45;--r-min1:#F08C7B;--r-funk:#F4CF45;--r-abcd:#8CC8EC;--r-e:#24324F;--r-zm:#C9CBD0;--r-g:#B9D7A8}
 .kreg{flex:none;display:grid;place-items:center;min-width:46px;height:46px;padding:0 8px;border-radius:12px;font-weight:900;font-size:17px;line-height:1;color:#1C1C1C;background:var(--r-zm);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1015,15 +1015,6 @@ button[data-avatar-submit][disabled]{opacity:.75;cursor:progress}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .kbild a{box-shadow:none}:root:not([data-theme=light]) .kbild img{filter:brightness(.92)}}
 .kueben .kstart{display:flex;width:100%;text-align:center;text-decoration:none;margin:0 0 4px}
 .kueben .kthemen{margin:12px 0 8px;color:var(--muted);font-size:15px}
-dialog.neukompass{text-align:center}
-dialog.neukompass .kicon{margin:2px auto 10px}
-dialog.neukompass .neutag{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:20px;background:var(--red);color:var(--on-red);font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
-dialog.neukompass p{margin:0 0 10px}
-dialog.neukompass .neuliste{margin:0 0 16px;padding:0;list-style:none;text-align:left}
-dialog.neukompass .neuliste li{position:relative;padding:6px 0 6px 26px;border-top:1px solid var(--line);font-size:15px}
-dialog.neukompass .neuliste li::before{content:"✓";position:absolute;left:4px;top:6px;color:var(--good,#2E7D32);font-weight:900}
-dialog.neukompass .btnrow a{text-decoration:none}
-dialog.neukompass h2:focus{outline:none}
 .feinhinweis{margin:8px 2px 0;color:var(--muted);font-size:14px}
 
 /* =====================================================================================================
@@ -1057,17 +1048,17 @@ body.acc-rot{--acc:200 16 46}
   :root:not([data-theme=light]) body.acc-grau{--red:#A3ACBA;--red-dark:#8B95A5;--red-tint:rgb(163 172 186 / .18);--red-text:#C5CCD6;--bad:#FF6B7A;--acc:163 172 186;
     --band-bg:radial-gradient(70% 120% at 88% -10%,rgb(255 255 255 / .08),transparent 60%),linear-gradient(165deg,#3A414D,#2A303A 55%,#1D222A)}
 }
-body:not(.theme-san){--ambient:
+body{--ambient:
       radial-gradient(70vmax 50vmax at 108% -8%,rgb(var(--acc,37 99 235) / .22),transparent 70%),
       radial-gradient(60vmax 50vmax at -15% 45%,rgb(166 184 228 / .3),transparent 70%),
       radial-gradient(70vmax 45vmax at 75% 115%,rgb(204 180 232 / .22),transparent 70%)}
 @media all{
-  body:not(.theme-san) .band,:root:not([data-theme=light]) body:not(.theme-san) .band{background:var(--band-bg,linear-gradient(165deg,#D61A3D,#B10D28 55%,#9C0B22))}
-  body:not(.theme-san) .appicon,body:not(.theme-san) .pokal.klein{background:linear-gradient(160deg,var(--red),var(--red-dark));
+  body .band,:root:not([data-theme=light]) body .band{background:var(--band-bg,linear-gradient(165deg,#D61A3D,#B10D28 55%,#9C0B22))}
+  body .appicon,body .pokal.klein{background:linear-gradient(160deg,var(--red),var(--red-dark));
     box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),inset 0 -1px 0 rgb(0 0 0 / .12),0 3px 10px -3px rgb(var(--acc,37 99 235) / .6)}
-  body:not(.theme-san) .primary{box-shadow:inset 0 1px 0 rgb(255 255 255 / .32),inset 0 -1px 0 rgb(0 0 0 / .1),0 6px 16px -6px rgb(var(--acc,37 99 235) / .55)}
-  body:not(.theme-san) .chip input:checked~i{box-shadow:0 2px 6px -2px rgb(var(--acc,37 99 235) / .5)}
-  body:not(.theme-san) .konto-menu[open]>summary .av{box-shadow:0 0 0 2px var(--red),0 3px 10px -2px rgb(var(--acc,37 99 235) / .5)}
+  body .primary{box-shadow:inset 0 1px 0 rgb(255 255 255 / .32),inset 0 -1px 0 rgb(0 0 0 / .1),0 6px 16px -6px rgb(var(--acc,37 99 235) / .55)}
+  body .chip input:checked~i{box-shadow:0 2px 6px -2px rgb(var(--acc,37 99 235) / .5)}
+  body .konto-menu[open]>summary .av{box-shadow:0 0 0 2px var(--red),0 3px 10px -2px rgb(var(--acc,37 99 235) / .5)}
 }
 .usernav a.zurueck{opacity:.85}
 
@@ -1082,7 +1073,7 @@ a.qcard .qs{font-size:14px;color:var(--muted);line-height:1.35}
 a.qcard .qm{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
 a.qcard .qprog{height:5px;border-radius:3px;background:var(--soft);overflow:hidden}
 a.qcard .qprog i{display:block;height:100%;background:var(--qc,#2563EB);border-radius:3px}
-.qc-san,.qc-rot{--qc:#C8102E}.qc-blau{--qc:#2563EB}.qc-petrol{--qc:#0E7490}.qc-gruen{--qc:#15803D}.qc-violett{--qc:#7C3AED}.qc-orange{--qc:#C2410C}.qc-grau{--qc:#4B5563}
+.qc-rot{--qc:#C8102E}.qc-blau{--qc:#2563EB}.qc-petrol{--qc:#0E7490}.qc-gruen{--qc:#15803D}.qc-violett{--qc:#7C3AED}.qc-orange{--qc:#C2410C}.qc-grau{--qc:#4B5563}
 .qneu{display:flex;align-items:center;justify-content:center;gap:10px;min-height:132px;border:2px dashed var(--soft-2);border-radius:18px;
   color:var(--red-text,var(--red));font-weight:800;text-decoration:none}
 .qneu:hover{border-color:var(--red)}
@@ -1114,6 +1105,6 @@ a.qcard .qprog i{display:block;height:100%;background:var(--qc,#2563EB);border-r
 .iconbtn{min-width:34px;min-height:34px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-weight:700}
 .codebox{width:100%;min-height:160px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
 .lit-src{font-size:14px;color:var(--muted)}
-/* Kapitelfarben der Fachliteratur anderer Quizze (c0–c7), Reiter wie im Lern-Kompass */
+/* Kapitelfarben und Reiter der Fachliteratur */
 .r-c0{--rc:#F6D365}.r-c1{--rc:#9FD8F5}.r-c2{--rc:#B9E4A6}.r-c3{--rc:#F7B2A6}.r-c4{--rc:#D3C1F2}.r-c5{--rc:#F9C98F}.r-c6{--rc:#A8E0D5}.r-c7{--rc:#E3E3E8}
-body:not(.theme-san){--band:var(--red-dark)}
+body{--band:var(--red-dark)}

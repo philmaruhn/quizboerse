@@ -11,15 +11,15 @@
 {% if quiz.request_note %}<p class="alert warn">{{ quiz.request_note }}</p>{% endif %}
 {% if adm %}<form method="post" action="{{ qbase }}/verwaltung/status" class="form">{{ csrf_field() }}
 {% if is_creator %}<div class="btnrow end"><button type="submit" name="aktion" value="freischalten" class="primary noarrow">Jetzt freischalten</button></div>
-{% else %}<div class="fld"><label for="rnote">Notiz für die Prüfung (optional)</label><input type="text" id="rnote" name="note" maxlength="500" placeholder="z. B. Für den Funklehrgang im März"></div>
+{% else %}<div class="fld"><label for="rnote">Notiz für die Prüfung (optional)</label><input type="text" id="rnote" name="note" maxlength="500" placeholder="z. B. Für die Gruppe im März"></div>
 <div class="btnrow end"><button type="submit" name="aktion" value="beantragen" class="primary noarrow">Freischaltung beantragen</button></div>{% endif %}
 </form>{% endif %}
 {% elif quiz.status == 'beantragt' %}
 <p class="muted">Beantragt {{ quiz.requested_at|dt }}. Ein Quiz-Creator prüft das Quiz. Bis dahin kannst du weiter Fragen und Literatur bearbeiten.</p>
 {% if adm %}<form method="post" action="{{ qbase }}/verwaltung/status" class="btnrow end">{{ csrf_field() }}<button type="submit" name="aktion" value="antrag_zurueck" class="ghost small">Antrag zurückziehen</button>{% if is_creator %}<button type="submit" name="aktion" value="freischalten" class="primary noarrow">Freischalten</button>{% endif %}</form>{% endif %}
 {% elif quiz.status == 'frei' %}
-<p class="muted">{% if quiz.pack %}Dieses Quiz kommt als Paket mit der Anwendung und ist immer freigeschaltet.{% else %}Freigeschaltet {{ quiz.published_at|dt(False) }}. {{ 'Für alle Angemeldeten unter „Entdecken“ sichtbar.' if quiz.visibility == 'gelistet' else 'Privat: nur mit Einladung.' }}{% endif %}</p>
-{% if adm and not quiz.pack %}<form method="post" action="{{ qbase }}/verwaltung/status" class="btnrow end" data-confirm="Status wirklich ändern? Mitglieder sehen das Quiz dann nicht mehr.">{{ csrf_field() }}<button type="submit" name="aktion" value="entwurf" class="ghost small">Zurück zum Entwurf</button><button type="submit" name="aktion" value="archivieren" class="ghost small">Archivieren</button></form>{% endif %}
+<p class="muted">Freigeschaltet {{ quiz.published_at|dt(False) }}. {{ 'Für alle Angemeldeten unter „Entdecken“ sichtbar.' if quiz.visibility == 'gelistet' else 'Privat: nur mit Einladung.' }}{% endif %}</p>
+{% if adm %}<form method="post" action="{{ qbase }}/verwaltung/status" class="btnrow end" data-confirm="Status wirklich ändern? Mitglieder sehen das Quiz dann nicht mehr.">{{ csrf_field() }}<button type="submit" name="aktion" value="entwurf" class="ghost small">Zurück zum Entwurf</button><button type="submit" name="aktion" value="archivieren" class="ghost small">Archivieren</button></form>{% endif %}
 {% elif quiz.status == 'archiviert' %}
 <p class="muted">Archiviert: Mitglieder sehen das Quiz nicht mehr, Fragen und Lernstände sind erhalten.</p>
 {% if adm %}<form method="post" action="{{ qbase }}/verwaltung/status" class="btnrow end">{{ csrf_field() }}{% if is_creator %}<button type="submit" name="aktion" value="freischalten" class="primary noarrow">Wieder freischalten</button>{% else %}<button type="submit" name="aktion" value="beantragen" class="primary noarrow">Wieder freischalten lassen</button>{% endif %}</form>{% endif %}
@@ -30,7 +30,7 @@
 <div class="h"><h2>Inhalt</h2></div>
 <ul class="list">
 <li><div class="main"><b>Fragen</b><span>{{ nq }} im Quiz{% if nreview %} · {{ nreview }} zu prüfen{% endif %}</span></div><a class="primary small noarrow" href="{{ qbase }}/verwaltung/fragen">Fragen{% if nreview %} prüfen{% else %} bearbeiten{% endif %}</a></li>
-<li><div class="main"><b>{{ lit_label }}</b><span>{{ nlit }} {{ 'Abschnitt' if nlit == 1 else 'Abschnitte' }}{% if quiz.pack %} · kommt mit dem Quiz-Paket{% endif %}</span></div>{% if quiz.pack %}<a class="ghost small" href="{{ qbase }}/literatur">Ansehen</a>{% else %}<a class="primary small noarrow" href="{{ qbase }}/verwaltung/literatur">Literatur bearbeiten</a>{% endif %}</li>
+<li><div class="main"><b>{{ lit_label }}</b><span>{{ nlit }} {{ 'Abschnitt' if nlit == 1 else 'Abschnitte' }}</span></div><a class="primary small noarrow" href="{{ qbase }}/verwaltung/literatur">Literatur bearbeiten</a></li>
 </ul>
 </div>
 
@@ -38,13 +38,13 @@
 <div class="h"><h2>Themen</h2><span class="meta">{{ topics|length }}</span></div>
 <ul class="topics-list">
 {% for t in topics %}<li><span class="tn"><b>{{ t.name }}</b> <span class="muted small">· {{ tcount.get(t.id, 0) }} Fragen</span></span>
-{% if not quiz.pack %}<form method="post" action="{{ qbase }}/verwaltung/themen">{{ csrf_field() }}<input type="hidden" name="tid" value="{{ t.id }}">
+{% if true %}<form method="post" action="{{ qbase }}/verwaltung/themen">{{ csrf_field() }}<input type="hidden" name="tid" value="{{ t.id }}">
 {% if not loop.first %}<button type="submit" name="aktion" value="hoch" class="iconbtn" aria-label="{{ t.name }} nach oben">↑</button>{% endif %}{% if not loop.last %}<button type="submit" name="aktion" value="runter" class="iconbtn" aria-label="{{ t.name }} nach unten">↓</button>{% endif %}
 </form>
 <details class="more"><summary>Ändern</summary><form method="post" action="{{ qbase }}/verwaltung/themen" class="linkbox">{{ csrf_field() }}<input type="hidden" name="tid" value="{{ t.id }}"><input type="text" name="name" value="{{ t.name }}" maxlength="60" aria-label="Neuer Name"><button type="submit" name="aktion" value="umbenennen" class="ghost small">Umbenennen</button><button type="submit" name="aktion" value="loeschen" class="danger" data-confirm="Thema „{{ t.name }}“ löschen?">Löschen</button></form></details>{% endif %}
 </li>{% else %}<li class="muted">Noch keine Themen.</li>{% endfor %}
 </ul>
-{% if not quiz.pack %}<form method="post" action="{{ qbase }}/verwaltung/themen" class="linkbox">{{ csrf_field() }}<input type="text" name="name" maxlength="60" placeholder="Neues Thema" aria-label="Neues Thema" required><button type="submit" name="aktion" value="neu" class="ghost small">Hinzufügen</button></form>{% endif %}
+{% if true %}<form method="post" action="{{ qbase }}/verwaltung/themen" class="linkbox">{{ csrf_field() }}<input type="text" name="name" maxlength="60" placeholder="Neues Thema" aria-label="Neues Thema" required><button type="submit" name="aktion" value="neu" class="ghost small">Hinzufügen</button></form>{% endif %}
 </div>
 
 {% if adm %}
@@ -55,7 +55,7 @@
 <div class="fld"><label for="subtitle">Untertitel</label><input type="text" id="subtitle" name="subtitle" value="{{ quiz.subtitle or '' }}" maxlength="120"></div>
 <div class="fld"><label for="descr">Beschreibung</label><textarea id="descr" name="descr" maxlength="600" rows="3">{{ quiz.descr or '' }}</textarea></div>
 <div class="fld"><label for="lit_name">Name der Fachliteratur</label><input type="text" id="lit_name" name="lit_name" value="{{ quiz.lit_name or '' }}" maxlength="40" placeholder="Fachliteratur"></div>
-{% if not quiz.pack %}<fieldset class="fld"><legend class="lbl">Farbe</legend><div class="swatches">{% for k, v in ACCENTS.items() %}<label class="qc-{{ k }}"><input type="radio" name="accent" value="{{ k }}" {% if quiz.accent == k %}checked{% endif %}><span>{{ v }}</span></label>{% endfor %}</div></fieldset>
+{% if true %}<fieldset class="fld"><legend class="lbl">Farbe</legend><div class="swatches">{% for k, v in ACCENTS.items() %}<label class="qc-{{ k }}"><input type="radio" name="accent" value="{{ k }}" {% if quiz.accent == k %}checked{% endif %}><span>{{ v }}</span></label>{% endfor %}</div></fieldset>
 <fieldset class="fld"><legend class="lbl">Sichtbarkeit (nach der Freischaltung)</legend>
 <label class="check"><input type="radio" name="visibility" value="privat" {% if quiz.visibility != 'gelistet' %}checked{% endif %}><span><b>Privat</b><small>Nur wer eingeladen ist, kommt hinein.</small></span></label>
 <label class="check"><input type="radio" name="visibility" value="gelistet" {% if quiz.visibility == 'gelistet' %}checked{% endif %}><span><b>Offen</b><small>Alle Angemeldeten sehen das Quiz unter „Entdecken“ und können beitreten.</small></span></label>
@@ -77,11 +77,11 @@
 <label><input type="radio" name="kind" value="group" checked><span>Gruppenlink</span></label>
 <label><input type="radio" name="kind" value="single"><span>Einzelperson</span></label>
 </div>
-<small data-kind-hint="group">Ein Link für viele, z. B. für einen ganzen Lehrgang, auch als QR-Code.</small>
+<small data-kind-hint="group">Ein Link für viele, z. B. für eine ganze Gruppe, auch als QR-Code.</small>
 <small data-kind-hint="single" hidden>Ein Link für genau eine Person, funktioniert nur einmal.</small>
 </div>
 <div class="row">
-<div class="fld"><label for="grp">Gruppe</label><input type="text" id="grp" name="grp" list="groups" placeholder="z. B. Lehrgang Frühjahr 2027"><datalist id="groups">{% for x in groups %}<option value="{{ x }}">{% endfor %}</datalist><small>Bei Gruppenlinks Pflicht.</small></div>
+<div class="fld"><label for="grp">Gruppe</label><input type="text" id="grp" name="grp" list="groups" placeholder="z. B. Gruppe Frühjahr 2027"><datalist id="groups">{% for x in groups %}<option value="{{ x }}">{% endfor %}</datalist><small>Bei Gruppenlinks Pflicht.</small></div>
 <div class="fld"><label for="label">Notiz (nur für dich)</label><input type="text" id="label" name="label"></div>
 </div>
 <div class="row">
@@ -140,7 +140,7 @@
 </div>
 {% endif %}
 
-{% if adm and not quiz.pack %}
+{% if adm %}
 <div class="card" id="loeschen">
 <div class="h"><h2>Quiz löschen</h2></div>
 <p class="muted">Löscht das Quiz mit allen Fragen, Literatur, Einladungen und Lernständen endgültig. Tippe zur Bestätigung das Kürzel <b>{{ quiz.slug }}</b> ein.</p>

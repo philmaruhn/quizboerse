@@ -1,7 +1,7 @@
 __pycache__/
 *.py[cod]
 .venv/
-quellcode/install-sanquiz.sh
+quellcode/install-quizboerse.sh
 quellcode/payload.tgz
-install-sanquiz.sh
+install-quizboerse.sh
 quellcode/testdata/

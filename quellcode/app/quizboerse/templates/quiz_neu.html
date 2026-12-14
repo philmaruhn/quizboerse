@@ -9,7 +9,7 @@
 {{ errors_box(errors) }}
 <form method="post" class="form">{{ csrf_field() }}
 <div class="fld"><label for="title">Titel</label><input type="text" id="title" name="title" value="{{ form.title }}" required maxlength="80" placeholder="z. B. Funkausbildung BOS"></div>
-<div class="fld"><label for="subtitle">Untertitel (optional)</label><input type="text" id="subtitle" name="subtitle" value="{{ form.subtitle }}" maxlength="120" placeholder="z. B. Sprechfunker-Lehrgang · Übungsfragen"></div>
+<div class="fld"><label for="subtitle">Untertitel (optional)</label><input type="text" id="subtitle" name="subtitle" value="{{ form.subtitle }}" maxlength="120" placeholder="z. B. Quizbeschreibung · Übungsfragen"></div>
 <div class="fld"><label for="slug">Kürzel für die Adresse</label><div class="linkbox"><span class="muted">{{ base_url or '' }}/</span><input type="text" id="slug" name="slug" value="{{ form.slug }}" maxlength="32" pattern="[a-z][a-z0-9\-]{1,30}[a-z0-9]" placeholder="z. B. funk" autocapitalize="none" spellcheck="false"></div><small>Kleinbuchstaben, Ziffern, Bindestrich. Leer lassen: wird aus dem Titel gebildet. Lässt sich später nicht ändern.</small></div>
 <div class="fld"><label for="descr">Beschreibung (optional)</label><textarea id="descr" name="descr" maxlength="600" rows="3" placeholder="Worum geht es, für wen ist das Quiz?">{{ form.descr }}</textarea></div>
 <fieldset class="fld"><legend class="lbl">Farbe</legend><div class="swatches">{% for k, v in ACCENTS.items() %}<label class="qc-{{ k }}"><input type="radio" name="accent" value="{{ k }}" {% if form.accent == k %}checked{% endif %}><span>{{ v }}</span></label>{% endfor %}</div></fieldset>

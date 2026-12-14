@@ -23,7 +23,7 @@
 <label><input type="radio" name="mode" value="open"><span>Offene</span></label>
 <label><input type="radio" name="mode" value="wrong"><span>Falsche</span></label>
 </div>
-{% if pk.prio_hint %}<p class="feinhinweis">{{ pk.prio_hint }}</p>{% elif has_prio %}<p class="feinhinweis">Kernwissen kommt zuerst, Vertiefungsfragen danach.</p>{% endif %}
+{% if has_prio %}<p class="feinhinweis">Wichtige Fragen kommen zuerst.</p>{% endif %}
 </div>
 <label class="switch"><input type="checkbox" id="exam"><i aria-hidden="true"></i><span>Prüfungsmodus<small>Auflösung erst am Ende des Bogens</small></span></label>
 </div>
@@ -55,10 +55,10 @@
 <div class="card">
 <p class="qhead"><span id="pos">Frage 1 von 20</span><span id="stand">0 richtig</span></p>
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
-<p class="thema"><span id="thema"></span><span class="tag" id="folie" hidden>Kursfolie</span><span class="tag" id="vertiefung" hidden>Vertiefung</span><span class="tag" id="eigen" hidden>Eingereicht</span><span class="tag mehrfach" id="mehrfach" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><path d="m5.3 7 1.3 1.3L9 5.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><path d="m15.3 7 1.3 1.3L19 5.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Mehrere Antworten möglich</span><button type="button" class="melden" id="melden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4.5M5.5 4.5h11l-2.2 4 2.2 4h-11"/></svg>Melden</button></p>
+<p class="thema"><span id="thema"></span><span class="tag" id="folie" hidden>Quelle</span><span class="tag" id="vertiefung" hidden>Vertiefung</span><span class="tag" id="eigen" hidden>Eingereicht</span><span class="tag mehrfach" id="mehrfach" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><path d="m5.3 7 1.3 1.3L9 5.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><path d="m15.3 7 1.3 1.3L19 5.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Mehrere Antworten möglich</span><button type="button" class="melden" id="melden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4.5M5.5 4.5h11l-2.2 4 2.2 4h-11"/></svg>Melden</button></p>
 <h2 id="qtext" tabindex="-1"></h2>
 <ol class="opts" id="opts"></ol>
-<div class="fb" id="fb" role="status" hidden><p class="verdict" id="verdict"></p><p id="expl"></p><p class="nachlesen"><a id="nachlesen" href="{{ qbase }}/literatur">{% if pk %}Im {{ lit_label }} nachlesen{% else %}In der {{ lit_label }} nachlesen{% endif %}</a></p></div>
+<div class="fb" id="fb" role="status" hidden><p class="verdict" id="verdict"></p><p id="expl"></p><p class="nachlesen"><a id="nachlesen" href="{{ qbase }}/literatur">In der {{ lit_label }} nachlesen</a></p></div>
 </div>
 <p class="alert ok" id="meldeok" role="status" hidden>Danke! Deine Meldung ist bei der Quiz-Verwaltung.</p>
 <dialog class="sheet" id="meldedlg" aria-labelledby="melde-titel">
@@ -68,10 +68,10 @@
 <fieldset class="gruendewahl"><legend class="sr">Was stimmt nicht?</legend>
 <label class="check"><input type="radio" name="reason" value="fachlich" required><span><b>Fachlich falsch</b><small>Die Frage oder Erklärung enthält einen Fehler.</small></span></label>
 <label class="check"><input type="radio" name="reason" value="antwort"><span><b>Falsche Antwort als richtig markiert</b><small>Eine andere Antwort stimmt, oder mehrere stimmen.</small></span></label>
-<label class="check"><input type="radio" name="reason" value="relevanz"><span><b>Für unseren Kurs nicht relevant</b><small>Kam im Kurs nicht vor oder ist bei uns anders geregelt.</small></span></label>
+<label class="check"><input type="radio" name="reason" value="relevanz"><span><b>Für dieses Quiz nicht relevant</b><small>Passt nicht zu diesem Quiz oder ist hier anders geregelt.</small></span></label>
 <label class="check"><input type="radio" name="reason" value="anderes"><span><b>Etwas anderes</b><small>Bitte unten beschreiben.</small></span></label>
 </fieldset>
-<div class="fld"><label for="meldetext">Weitere Infos <span class="muted">(optional)</span></label><textarea id="meldetext" maxlength="1000" rows="3" placeholder="z. B. Was genau falsch ist, Quelle, wie es im Kurs gelehrt wurde"></textarea></div>
+<div class="fld"><label for="meldetext">Weitere Infos <span class="muted">(optional)</span></label><textarea id="meldetext" maxlength="1000" rows="3" placeholder="z. B. Was genau falsch ist, Quelle, wie es richtig ist"></textarea></div>
 <p class="alert err" id="meldefehler" hidden></p>
 <div class="btnrow end"><button type="button" class="ghost small" id="meldeab">Abbrechen</button><button type="submit" class="primary small noarrow" id="meldesend">Meldung senden</button></div>
 </form>
@@ -98,5 +98,5 @@
 <div class="nav"><button type="button" class="ghost" id="again">Neuer Bogen</button><button type="button" class="primary" id="retry">Falsche wiederholen</button></div>
 </section>
 {% endblock %}
-{% block foot %}<p>{% if pk.foot %}{{ pk.foot }} {% endif %}Tastatur: 1 bis 4 oder A bis D wählt eine Antwort (bei Mehrfachauswahl: ankreuzen), Enter prüft bzw. geht weiter.</p>{% endblock %}
+{% block foot %}<p>Tastatur: 1 bis 4 oder A bis D wählt eine Antwort (bei Mehrfachauswahl: ankreuzen), Enter prüft bzw. geht weiter.</p>{% endblock %}
 {% block scripts %}<script src="{{ qbase }}/app/quiz.js?v=16"></script>{% endblock %}

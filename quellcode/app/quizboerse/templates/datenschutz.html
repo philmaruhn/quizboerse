@@ -15,7 +15,7 @@
 <ul>
 <li><b>Vor- und Nachname</b> (vollständig, Pflichtangabe), <b>Benutzername</b></li>
 <li><b>Passwort</b>, nur als nicht umkehrbarer Hash (Argon2), niemals im Klartext</li>
-<li>Rolle (Teilnehmer/in oder Verwaltung), Gruppe bzw. Lehrgang, wer dich eingeladen hat</li>
+<li>Rolle (Mitglied oder Verwaltung), Gruppe, wer dich eingeladen hat</li>
 <li>Zeitpunkte: Konto angelegt, Datenschutzerklärung bestätigt, letzte Anmeldung; ob das Konto aktiv oder gesperrt ist</li>
 </ul>
 <h3>Sichere Anmeldung</h3>
@@ -54,7 +54,7 @@
 <ul>
 <li><b>sq_s</b>: hält dich angemeldet, bis zu {{ session_days }} Tage nach deiner letzten Nutzung. Auf dem Server wird dazu nur ein Hash des Cookies mit Anlage-, Ablauf- und letztem Nutzungszeitpunkt gespeichert, keine IP-Adresse und keine Browserkennung.</li>
 <li><b>sq_csrf</b>: Sicherheitsmerkmal gegen untergeschobene Formulare, 1 Jahr</li>
-<li><b>sq_flash</b>: kurze Hinweise wie „Gespeichert“, wird beim Schließen des Browsers gelöscht</li>
+<li><b>quizboerse_session</b>: kurze Hinweise wie „Gespeichert“, wird beim Schließen des Browsers gelöscht</li>
 </ul>
 <h3>Technischer Betrieb</h3>
 <p>Der Webserver dieser Website führt kein Zugriffsprotokoll. Nur bei technischen Fehlern kann ein Fehlerprotokoll entstehen, das die IP-Adresse enthält. Es wird nach spätestens 14 Tagen gelöscht. Die verschlüsselte Verbindung (HTTPS) stellt ein vorgeschalteter Server her. Dort werden Verbindungsdaten wie IP-Adresse, Zeitpunkt und aufgerufene Adresse technisch bedingt verarbeitet. Schriftarten und alle anderen Inhalte kommen vom eigenen Server, es werden keine Daten an Dritte wie Google übertragen. Ausnahme: Nutzt du Codes per E-Mail, wird die Mail über den oben genannten Mailserver zugestellt.</p>
@@ -66,8 +66,8 @@
 
 <h2>4. Zweck und Rechtsgrundlage</h2>
 <ul>
-<li>Bereitstellung des Lernangebots für eingeladene Lehrgangsteilnehmende und Speicherung des Lernstands: Art. 6 Abs. 1 lit. b DSGVO (Nutzungsverhältnis).</li>
-<li>Vollständiger Name: eindeutige Zuordnung zum Lehrgang und Schutz vor Missbrauch: Art. 6 Abs. 1 lit. b und f DSGVO.</li>
+<li>Bereitstellung des Lernangebots für eingeladene Mitglieder und Speicherung des Lernstands: Art. 6 Abs. 1 lit. b DSGVO (Nutzungsverhältnis).</li>
+<li>Vollständiger Name: Zuordnung zum Konto und Schutz vor Missbrauch: Art. 6 Abs. 1 lit. b und f DSGVO.</li>
 <li>Eingereichte Fragen und Meldungen: Verbesserung des gemeinsamen Fragenkatalogs im Rahmen des Nutzungsverhältnisses, Art. 6 Abs. 1 lit. b DSGVO.</li>
 <li>Rangliste und Profilbild: deine Einwilligung, Art. 6 Abs. 1 lit. a DSGVO. Beides ist freiwillig. Du kannst die Einwilligung jederzeit unter <b>Konto</b> widerrufen, indem du bei der Rangliste aussteigst bzw. dein Bild löschst. Die bis dahin erfolgte Anzeige bleibt rechtmäßig.</li>
 <li>Anmeldesicherheit (Passwort-Hash, Authenticator-App, E-Mail-Codes, Passkeys, Bremse gegen Fehlversuche) und Fehlerprotokolle: berechtigtes Interesse an einem sicheren Betrieb, Art. 6 Abs. 1 lit. f DSGVO.</li>
