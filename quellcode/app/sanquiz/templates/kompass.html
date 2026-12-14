@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ lit_label }} · {{ quiz.title }}{% endblock %}
+{% block sub %}<p class="sub">{{ lit_label }}{% if total %} · {{ total }} Abschnitte{% if span %} · S. {{ span[0] }}–{{ span[1] }}{% endif %}{% endif %}</p>{% endblock %}
+{% block content %}
+<div class="card kintro">
+<div class="kicon" aria-hidden="true">{% if lit.pack %}<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m14.8 9.2-1.6 4-4 1.6 1.6-4z"/></svg>{% else %}<svg viewBox="0 0 24 24"><path d="M4.5 5.5c2.6-1 5.1-.8 7.5.8v13c-2.4-1.6-4.9-1.8-7.5-.8z"/><path d="M19.5 5.5c-2.6-1-5.1-.8-7.5.8v13c2.4-1.6 4.9-1.8 7.5-.8z"/></svg>{% endif %}</div>
+<div>
+<h1>{{ lit_label }}</h1>
+<p class="lead">{% if lit.pack %}Fachliteratur zu diesem Quiz, mit Abschnitten und Quellenangaben.{% else %}Der Lernstoff zu diesem Quiz, nach Kapiteln geordnet, mit Quellenangaben.{% endif %}</p>
+{% if qrole in ('autor', 'admin') and not lit.pack %}<p><a class="ghost small" href="{{ qbase }}/verwaltung/literatur">Literatur bearbeiten</a></p>{% endif %}
+</div>
+<form class="ksuche" method="get" action="{{ qbase }}/literatur" role="search">
+<label class="vh" for="kq">In {{ lit_label }} suchen</label>
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
+<input id="kq" name="q" type="search" value="{{ q }}" placeholder="{% if lit.pack %}Suchen, z. B. Neunerregel, Schocklage, i-gel{% else %}Suchbegriff{% endif %}" autocomplete="off" enterkeyhint="search" maxlength="80">
+<button type="submit" class="primary noarrow">Suchen</button>
+</form>
+</div>
+
+{% if results is not none %}
+<section class="card kres" aria-labelledby="kres-h">
+<div class="h"><h2 id="kres-h">{{ results|length }} Treffer für „{{ q }}“</h2><a class="meta" href="{{ qbase }}/literatur">Suche löschen</a></div>
+{% if results %}
+<ol class="klist">
+{% for r in results %}<li><a href="{{ qbase }}/literatur/{{ r.s.slug }}"><span class="kreg mini r-{{ kap_by[r.s.kapitel].css }}" aria-hidden="true">{{ kap_by[r.s.kapitel].tab }}</span><span class="ktxt"><b>{{ r.s.titel }}</b><span class="snip">{{ r.snip }}</span></span>{% if r.s.seiten %}<span class="ref">S. {{ r.s.seiten }}</span>{% endif %}</a></li>{% endfor %}
+</ol>
+{% else %}<p class="muted">Nichts gefunden. Versuch ein anderes Stichwort oder eine kürzere Schreibweise.</p>{% endif %}
+</section>
+{% else %}
+
+{% if thema %}<p class="alert kfilter" role="status">Abschnitte zum Quiz-Thema <b>{{ topic_names[thema] }}</b> · <a href="{{ qbase }}/literatur">alle zeigen</a></p>{% endif %}
+
+{% if groups %}
+<nav class="kregister" aria-label="Kapitel">
+{% for g in groups %}<a class="r-{{ g.kap.css }}" href="#kap-{{ g.kap.css }}"><span>{{ g.kap.tab }}</span>{{ g.kap.name }}</a>{% endfor %}
+</nav>
+{% for g in groups %}
+<section class="card kkap" id="kap-{{ g.kap.css }}" aria-labelledby="h-{{ g.kap.css }}">
+<header class="kkh"><span class="kreg r-{{ g.kap.css }}" aria-hidden="true">{{ g.kap.tab }}</span><div><h2 id="h-{{ g.kap.css }}">{{ g.kap.name }}</h2><p>{% if g.kap.sub %}{{ g.kap.sub }} · {% endif %}{{ g.secs|length }} {{ 'Abschnitt' if g.secs|length == 1 else 'Abschnitte' }}</p></div></header>
+<ol class="klist">
+{% for s in g.secs %}<li><a href="{{ qbase }}/literatur/{{ s.slug }}"><span class="ktxt">{% if s.nummer %}<span class="knr">{{ s.nummer }}</span>{% endif %}<b>{{ s.titel }}</b>{% if s.kurz %}<span class="snip">{{ s.kurz }}</span>{% endif %}</span>{% if s.seiten %}<span class="ref">S. {{ s.seiten }}</span>{% endif %}</a></li>{% endfor %}
+</ol>
+</section>
+{% endfor %}
+{% else %}
+<div class="card"><p class="muted">{% if thema %}Zu diesem Thema gibt es noch keine Abschnitte.{% else %}Hier gibt es noch keine Abschnitte.{% if qrole in ('autor', 'admin') and not lit.pack %} <a href="{{ qbase }}/verwaltung/literatur">Jetzt den ersten anlegen</a>{% endif %}{% endif %}</p></div>
+{% endif %}
+{% endif %}
+{% if lit.pack %}<p class="kfuss">Zusammenfassungen in eigenen Worten nach: {{ lit.sources[0].cite }}. Maßgeblich sind Buch und Ausbildung.</p>
+{% elif lit.sources %}<section class="card kquellen" aria-labelledby="kq-h"><div class="h"><h2 id="kq-h">Quellen</h2></div><ol class="lit-src">{% for src in lit.sources %}<li>{{ src.cite }}{% if src.url %} <a href="{{ src.url }}" rel="noopener noreferrer" target="_blank">Link</a>{% endif %}{% if src.note %} · {{ src.note }}{% endif %}</li>{% endfor %}</ol></section>{% endif %}
+{% endblock %}

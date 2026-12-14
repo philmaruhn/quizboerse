@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, avatar, board_what with context %}
+{% block title %}Rangliste · {{ quiz.title }}{% endblock %}
+{% block sub %}<p class="sub">Rangliste{% if not locked %} · {{ rows|length }} {{ 'Person' if rows|length == 1 else 'Personen' }}{% if grp %} in „{{ grp }}“{% endif %}{% endif %}</p>{% endblock %}
+{% block content %}
+{% if locked %}
+<div class="card narrow frage">
+<div class="pokal zu" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></div>
+<h1>Nur für Teilnehmende</h1>
+<p class="lead">Die Rangliste sieht nur, wer den eigenen Lernerfolg auch teilt. {% if count %}Gerade {{ 'macht' if count == 1 else 'machen' }} <b>{{ count }}</b> {{ 'Person' if count == 1 else 'Personen' }} mit.{% endif %}</p>
+<details class="more"><summary>Was wird geteilt?</summary>{{ board_what() }}</details>
+<form method="post" action="{{ qbase }}/rangliste/teilnahme" class="wahlbtns">{{ csrf_field() }}<input type="hidden" name="weiter" value="{{ qbase }}/rangliste">
+<button type="submit" name="board" value="1" class="primary noarrow">Mitmachen und Rangliste ansehen</button>
+</form>
+</div>
+{% else %}
+{% if mine %}<nav class="filter" aria-label="Rangliste filtern"><a href="{{ qbase }}/rangliste" {% if not grp %}aria-current="page"{% endif %}>Alle</a><a href="{{ qbase }}/rangliste?gruppe={{ mine|urlencode }}" {% if grp %}aria-current="page"{% endif %}>{{ mine }}</a></nav>{% endif %}
+<div class="card treppchen">
+<div class="h"><h2>Treppchen</h2><span class="meta">nach sicher gekonnten Fragen</span></div>
+{% if podium %}
+<ol class="podium n{{ podium|length }}">
+{% for r in podium %}
+<li class="pod p{{ r.place }}{% if r.id == user.id %} ich{% endif %}">
+<div class="wer">{% if r.place == 1 %}<span class="krone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></span>{% endif %}{{ avatar(r.id, r.first_name, r.last_name, r.avatar_at, 'xl', r.avatar_anim) }}
+<b>{{ r.name }}</b><span>{{ r.done }} sicher</span></div>
+<div class="stufe"><span>{{ r.rank }}</span></div>
+</li>{% endfor %}
+</ol>
+{% else %}<p class="muted">Noch niemand auf der Rangliste.</p>{% endif %}
+</div>
+<div class="card">
+<div class="h"><h2>Alle Plätze</h2>{% if me %}<span class="meta">Du: Platz {{ me.rank }}</span>{% endif %}</div>
+<ol class="rang">
+{% for r in rows %}<li{% if r.id == user.id %} class="ich"{% endif %}>
+<span class="platz">{{ r.rank }}</span>{{ avatar(r.id, r.first_name, r.last_name, r.avatar_at, '', r.avatar_anim) }}
+<div class="info"><b>{{ r.name }}{% if r.id == user.id %} <span class="badge red">du</span>{% endif %}</b>
+<progress class="mini wide" max="{{ qcount }}" value="{{ r.done }}" aria-label="{{ r.done }} von {{ qcount }} Fragen sicher"></progress>
+<span>{{ r.done }} von {{ qcount }} sicher · {{ r.answered }} Antworten{% if r.grp and not grp %} · {{ r.grp }}{% endif %}</span></div>
+<span class="pct">{{ r.pct }} %</span>
+</li>{% endfor %}
+</ol>
+<p class="muted small">„Sicher“ heißt: zuletzt richtig beantwortet. Bei Gleichstand zählt die Zahl aller Antworten. </p><form method="post" action="{{ qbase }}/rangliste/teilnahme" class="btnrow">{{ csrf_field() }}<input type="hidden" name="weiter" value="{{ qbase }}/rangliste"><button type="submit" name="board" value="0" class="ghost small">In diesem Quiz nicht mehr mitmachen</button></form>
+</div>
+{% endif %}
+{% endblock %}

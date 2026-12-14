@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+quellcode/install-sanquiz.sh
+quellcode/payload.tgz
+install-sanquiz.sh
+quellcode/testdata/

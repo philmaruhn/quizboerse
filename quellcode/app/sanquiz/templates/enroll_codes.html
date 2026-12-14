@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, steps with context %}
+{% block title %}Notfallcodes · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Konto einrichten</p>{% endblock %}
+{% block content %}
+<div class="card">
+{{ steps(2) }}
+<h1>Notfallcodes sichern</h1>
+<p class="lead">Falls dein Handy verloren geht oder keine E-Mail ankommt, kommst du mit einem dieser Codes in dein Konto. Jeder Code funktioniert nur einmal. Sie werden <b>nur jetzt</b> angezeigt.</p>
+<ul class="codes" id="codes">{% for c in codes %}<li>{{ c }}</li>{% endfor %}</ul>
+<div class="btnrow"><button type="button" class="ghost small" data-copy-list="codes">Kopieren</button><button type="button" class="ghost small" data-print>Drucken</button></div>
+<form method="post" class="form">
+{{ csrf_field() }}
+<label class="check"><input type="checkbox" name="saved" required><span>Ich habe die Codes sicher aufbewahrt, z. B. im Passwort-Manager oder ausgedruckt.</span></label>
+<div class="btnrow end"><button type="submit" class="primary">Weiter</button></div>
+</form>
+</div>
+{% endblock %}

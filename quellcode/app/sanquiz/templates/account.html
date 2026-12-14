@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, pk_icon, pk_unavailable, avatar, board_what with context %}
+{% block title %}Konto · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Dein Konto</p>{% endblock %}
+{% block content %}
+<div class="card">
+<div class="h"><h2>{{ user.first_name }} {{ user.last_name }}</h2>{% if user.role != 'user' %}<span class="badge red">{{ ROLES[user.role] }}</span>{% endif %}</div>
+<ul class="list">
+<li><div class="main"><span>Benutzername</span><b>{{ user.username }}</b></div></li>
+<li><div class="main"><span>Konto angelegt</span><b>{{ user.created_at|dt(False) }}</b></div></li>
+</ul>
+<p class="muted">Name falsch geschrieben? Die Plattform-Verwaltung kann ihn korrigieren. Deine Quizze und Lernstände findest du auf der <a href="/">Startseite</a>.</p>
+</div>
+
+<div class="card" id="profilbild">
+<div class="h"><h2>Rangliste und Profilbild</h2></div>
+<div class="profil">{{ avatar(user.id, user.first_name, user.last_name, user.avatar_at, 'xl', user.avatar_anim) }}
+<div><b>{{ user.first_name.split()[0] }} {{ user.last_name[:1] }}.</b><span>So erscheinst du auf der Rangliste.</span></div></div>
+{% if boards %}<ul class="list">{% for b in boards %}<li><div class="main"><b>{{ b.title }}</b><span>{{ 'Du machst mit' if b.board == 1 else 'Du machst nicht mit' }}</span></div>
+<form method="post" action="/{{ b.slug }}/rangliste/teilnahme" class="btnrow">{{ csrf_field() }}<input type="hidden" name="weiter" value="/konto#profilbild">
+{% if b.board == 1 %}<a class="ghost small" href="/{{ b.slug }}/rangliste">Rangliste</a><button type="submit" name="board" value="0" class="ghost small">Nicht mehr mitmachen</button>
+{% else %}<button type="submit" name="board" value="1" class="primary small noarrow">Mitmachen</button>{% endif %}
+</form></li>{% endfor %}</ul>
+{% else %}<p class="muted small">Du bist noch in keinem Quiz mit Rangliste.</p>{% endif %}
+<details class="more"><summary>Was wird auf der Rangliste geteilt?</summary>{{ board_what() }}</details>
+
+<h3>Profilbild</h3>
+<form method="post" action="/konto/profilbild" enctype="multipart/form-data" data-avatar-form>{{ csrf_field() }}
+{% if avatar_job and avatar_job[0] == 'busy' %}<p class="alert avjob" role="status" data-avatar-job><span class="spin" aria-hidden="true"></span>Deine Animation wird gerade verkleinert. Die Seite aktualisiert sich gleich von selbst.</p>
+{% elif avatar_job %}<p class="alert err">Die Animation konnte nicht verarbeitet werden: {{ avatar_job[1] }}</p>{% endif %}
+<input type="file" id="bild" name="bild" accept="image/jpeg,image/png,image/webp,image/*" class="sr" data-avatar-input>
+<div class="btnrow"><label for="bild" class="primary small noarrow filebtn">{{ 'Neues Foto' if user.avatar_at else 'Foto auswählen' }}</label>{% if user.avatar_at %}<button type="submit" form="bild-loeschen" class="danger">Profilbild löschen</button>{% endif %}</div>
+<p class="muted small">Das Foto wird quadratisch zugeschnitten und verkleinert. Metadaten wie Standort oder Kamera werden entfernt.</p>
+<h3 class="anim-titel">Animation <span class="badge">optional</span></h3>
+{% if user.avatar_at %}<input type="file" id="animation" name="animation" accept="image/gif,video/mp4,video/quicktime,video/webm,video/*" class="sr" data-avatar-input data-anim-input>
+<div class="btnrow"><label for="animation" class="ghost small noarrow filebtn">{{ 'Neue Animation' if user.avatar_anim else 'GIF oder Video hinzufügen' }}</label>{% if user.avatar_anim %}<button type="submit" form="anim-loeschen" class="danger">Animation entfernen</button>{% endif %}</div>
+<p class="muted small">Ein GIF oder ein Video bis 30 Sekunden, ohne Ton. Es läuft einmal ab, wenn dein Bild erscheint, und noch einmal, wenn jemand darauf tippt. Danach ist wieder dein Foto zu sehen.</p>
+{% else %}<p class="muted small">Lade zuerst ein Foto hoch. Danach kannst du ein GIF oder ein kurzes Video hinzufügen, das einmal abläuft und dann wieder dein Foto zeigt.</p>{% endif %}
+<dialog class="sheet" data-avatar-dialog aria-labelledby="bild-titel">
+<div class="vorschau"><img alt="Vorschau deines Profilbilds" data-avatar-preview hidden><video muted loop playsinline aria-label="Vorschau deines Profilvideos" data-avatar-preview-video hidden></video></div>
+<p class="muted small avinfo" data-avatar-info hidden></p>
+<h2 id="bild-titel" data-avatar-title>Dieses Bild hochladen?</h2>
+<div class="haftung"><b>Haftungshinweis</b>
+<p>Lade nur ein Bild oder Video hoch, das du selbst aufgenommen hast oder für das du die nötigen Nutzungsrechte besitzt, und auf dem nur du zu sehen bist oder alle Abgebildeten zugestimmt haben. Für das Bild bist allein du verantwortlich.</p>
+<p>Lädst du ein fremdes Bild hoch, ein Bild, an dem du keine Rechte hast, oder ein Bild, das Rechte anderer verletzt (z. B. Urheberrecht oder das Recht am eigenen Bild), <b>haftest du dafür persönlich</b> und stellst die Betreiber dieser Website von allen daraus entstehenden Ansprüchen Dritter frei. Unzulässige oder anstößige Bilder kann die Verwaltung jederzeit ohne Rückfrage entfernen.</p></div>
+<label class="check"><input type="checkbox" name="ok_rights" required><span>Ich habe die Rechte an diesem Bild und übernehme die Verantwortung dafür. Mir ist klar, dass ich persönlich hafte, wenn ich ein fremdes Bild oder ein Bild ohne die nötigen Rechte hochlade.</span></label>
+<div class="btnrow end"><button type="button" class="ghost small" data-avatar-cancel>Abbrechen</button><button type="submit" class="primary small noarrow" data-avatar-submit>Hochladen</button></div>
+</dialog>
+</form>
+{% if user.avatar_at %}<form id="bild-loeschen" method="post" action="/konto/profilbild/loeschen" data-confirm="Profilbild löschen?{{ ' Die Animation wird mit gelöscht.' if user.avatar_anim else '' }}">{{ csrf_field() }}</form>{% endif %}
+{% if user.avatar_anim %}<form id="anim-loeschen" method="post" action="/konto/animation/loeschen" data-confirm="Animation entfernen? Dein Foto bleibt.">{{ csrf_field() }}</form>{% endif %}
+</div>
+
+<div class="card" id="passkeys">
+<div class="h"><h2>Passkeys</h2><span class="meta">Anmelden ohne Passwort</span></div>
+{{ pk_unavailable() }}
+<p class="alert err" data-pk-error hidden role="alert"></p>
+{% if keys %}
+<ul class="list">
+{% for k in keys %}<li><div class="main"><b>{{ k.name }}</b><span>angelegt {{ k.created_at|dt(False) }} · zuletzt genutzt {{ k.last_used|dt }}</span></div>
+<form method="post" action="/konto/passkey/{{ k.id }}/loeschen" data-confirm="Passkey „{{ k.name }}“ entfernen?">{{ csrf_field() }}<button type="submit" class="danger">Entfernen</button></form></li>{% endfor %}
+</ul>
+{% else %}<p class="muted">Noch kein Passkey. Mit einem Passkey meldest du dich per Fingerabdruck, Gesicht oder Geräte-PIN an.</p>{% endif %}
+<div class="btnrow"><button type="button" class="primary small noarrow" data-pk-register data-reload>{{ pk_icon() }} Passkey hinzufügen</button></div>
+</div>
+
+<div class="card" id="faktoren">
+<div class="h"><h2>Zweiter Faktor</h2><span class="meta">Code bei der Anmeldung mit Passwort</span></div>
+<ul class="list faktoren">
+<li><div class="main"><b>Authenticator-App</b>
+<span>{% if user.totp_secret %}<i class="badge green">aktiv</i>{% else %}<i class="badge">nicht eingerichtet</i>{% endif %} {% if user.totp_secret %}6-stellige Codes aus der App auf deinem Handy{% else %}Sicherer als E-Mail und funktioniert auch ohne Netz{% endif %}</span></div>
+{% if user.totp_secret %}<a class="ghost small" href="/konto/app?neu=1">Neu verbinden</a>{% else %}<a class="primary small noarrow" href="/konto/app?neu=1">Einrichten</a>{% endif %}</li>
+<li><div class="main"><b>Code per E-Mail</b>
+<span>{% if user.mfa_email %}<i class="badge green">aktiv</i>{% else %}<i class="badge">nicht eingerichtet</i>{% endif %} {% if user.mfa_email %}an {{ user.mfa_email }}{% if not mail_ready %} · Versand zurzeit ausgeschaltet{% endif %}{% elif mail_ready %}Code kommt bei jeder Anmeldung per Mail{% else %}Der E-Mail-Versand ist nicht eingerichtet.{% endif %}</span></div>
+{% if mail_ready %}<a class="{{ 'ghost' if user.mfa_email else 'primary noarrow' }} small" href="/konto/email">{{ 'Adresse ändern' if user.mfa_email else 'Einrichten' }}</a>{% endif %}</li>
+</ul>
+{% if user.totp_secret and user.mfa_email %}
+<details class="more"><summary>Einen der beiden entfernen</summary>
+<form method="post" class="form" action="/konto/faktor/app/entfernen" id="faktor-weg"><br>{{ csrf_field() }}
+<div class="fld"><label for="fpw">Zur Sicherheit dein Passwort</label><input type="password" id="fpw" name="old" required autocomplete="current-password"></div>
+<div class="btnrow"><button type="submit" class="ghost small" data-confirm="Authenticator-App entfernen? Codes kommen dann nur noch per E-Mail.">App entfernen</button>
+<button type="submit" class="ghost small" formaction="/konto/faktor/email/entfernen" data-confirm="E-Mail-Codes entfernen und Adresse löschen?">E-Mail entfernen</button></div>
+</form>
+</details>
+{% endif %}
+
+<h3 id="codes">Notfallcodes</h3>
+<p>Unbenutzte Notfallcodes: <b>{{ codes_left }}</b> von 10. Mit einem Notfallcode kommst du rein, wenn Handy oder E-Mail gerade nicht greifbar sind.</p>
+{% if new_codes %}
+<p class="alert ok">Deine neuen Notfallcodes. Die alten gelten nicht mehr. Bitte jetzt sichern, sie werden nur einmal angezeigt.</p>
+<ul class="codes" id="newcodes">{% for c in new_codes %}<li>{{ c }}</li>{% endfor %}</ul>
+<div class="btnrow"><button type="button" class="ghost small" data-copy-list="newcodes">Kopieren</button><button type="button" class="ghost small" data-print>Drucken</button></div>
+{% else %}
+<details class="more"><summary>Neue Notfallcodes erzeugen</summary>
+<form method="post" action="/konto/codes" class="form"><br>{{ csrf_field() }}
+<div class="fld"><label for="cpw">Zur Sicherheit dein Passwort</label><input type="password" id="cpw" name="old" required autocomplete="current-password"></div>
+<div class="btnrow"><button type="submit" class="ghost small">Neue Codes erzeugen</button></div></form>
+</details>
+{% endif %}
+</div>
+
+<div class="card" id="passwort">
+<div class="h"><h2>Passwort ändern</h2></div>
+<form method="post" action="/konto/passwort" class="form">{{ csrf_field() }}
+<input type="text" name="username" value="{{ user.username }}" autocomplete="username" hidden>
+<div class="fld"><label for="old">Aktuelles Passwort</label><input type="password" id="old" name="old" required autocomplete="current-password"></div>
+<div class="row">
+<div class="fld"><label for="pw">Neues Passwort</label><input type="password" id="pw" name="pw" required minlength="10" autocomplete="new-password"></div>
+<div class="fld"><label for="pw2">Wiederholen</label><input type="password" id="pw2" name="pw2" required minlength="10" autocomplete="new-password"></div>
+</div>
+<div class="btnrow"><button type="submit" class="ghost small">Passwort ändern</button></div>
+</form>
+</div>
+
+<div class="card" id="daten">
+<div class="h"><h2>Geräte und Daten</h2></div>
+<p>Angemeldet auf <b>{{ nsess }}</b> {{ 'Gerät' if nsess == 1 else 'Geräten' }}.</p>
+<div class="btnrow">
+<form method="post" action="/konto/ueberall-abmelden">{{ csrf_field() }}<button type="submit" class="ghost small">Überall abmelden</button></form>
+<a class="ghost small" href="/konto/export">Meine Daten herunterladen</a>
+</div>
+</div>
+
+<div class="card" id="loeschen">
+<div class="h"><h2>Konto löschen</h2></div>
+<p class="muted">Löscht dein Konto, deine Passkeys und deinen Lernstand endgültig.</p>
+<form method="post" action="/konto/loeschen" class="form" data-confirm="Konto wirklich endgültig löschen? Das lässt sich nicht rückgängig machen.">{{ csrf_field() }}
+<div class="fld"><label for="dpw">Passwort zur Bestätigung</label><input type="password" id="dpw" name="old" required autocomplete="current-password"></div>
+<div class="btnrow"><button type="submit" class="danger">Konto endgültig löschen</button></div>
+</form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/avatar.js?v=16"></script>{% endblock %}

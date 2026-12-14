@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Datenschutzerklärung · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Datenschutzerklärung</p>{% endblock %}
+{% block content %}
+<div class="card legal">
+<h1>Datenschutzerklärung</h1>
+<p class="lead">Hier steht, welche Daten die Quiz-Börse speichert, wofür und wie lange. Kurz gesagt: nur das, was für ein Konto, eine sichere Anmeldung und deinen Lernstand nötig ist, und freiwillig deine Teilnahme an der Rangliste und ein Profilbild. Keine Werbung, kein Tracking, keine Analyse-Dienste, keine Inhalte von fremden Servern.</p>
+
+<h2>1. Verantwortlich</h2>
+<p>{% if resp_name %}<b>{{ resp_name }}</b>{% else %}<i>Noch nicht angegeben.</i>{% endif %}</p>
+{% if resp_contact %}<p class="addr">{{ resp_contact }}</p>{% endif %}
+
+<h2>2. Welche Daten gespeichert werden</h2>
+<h3>Konto</h3>
+<ul>
+<li><b>Vor- und Nachname</b> (vollständig, Pflichtangabe), <b>Benutzername</b></li>
+<li><b>Passwort</b>, nur als nicht umkehrbarer Hash (Argon2), niemals im Klartext</li>
+<li>Rolle (Teilnehmer/in oder Verwaltung), Gruppe bzw. Lehrgang, wer dich eingeladen hat</li>
+<li>Zeitpunkte: Konto angelegt, Datenschutzerklärung bestätigt, letzte Anmeldung; ob das Konto aktiv oder gesperrt ist</li>
+</ul>
+<h3>Sichere Anmeldung</h3>
+<ul>
+<li><b>Authenticator-App:</b> der geheime Schlüssel, aus dem die 6-stelligen Codes berechnet werden, und der Zeitabschnitt des zuletzt benutzten Codes (damit jeder Code nur einmal gilt)</li>
+<li><b>Code per E-Mail (freiwillig, statt oder zusätzlich zur App):</b> deine E-Mail-Adresse und wann du sie bestätigt hast. Sie wird nur für Anmelde- und Bestätigungscodes verwendet, nie für Werbung oder Rundschreiben. Ein verschickter Code wird nur als Hash und höchstens 10 Minuten gespeichert.{% if smtp_host %} Die Mails werden über den Mailserver <b>{{ smtp_host }}</b> verschickt; dessen Betreiber verarbeitet dabei deine Adresse und den Inhalt der Mail.{% endif %}</li>
+<li><b>Notfallcodes:</b> nur als Hash, mit dem Zeitpunkt, an dem ein Code benutzt wurde</li>
+<li><b>Passkeys:</b> der öffentliche Schlüssel, eine Kennung, ein Name (z. B. „Passkey (iPhone)“, abgeleitet aus der Browserkennung), ein Nutzungszähler und Zeitpunkte. Fingerabdruck, Gesichtsbild oder Geräte-PIN verlassen dein Gerät nie und werden hier nicht gespeichert.</li>
+<li><b>Fehlversuche</b> beim Anmelden werden je Benutzername höchstens 15 Minuten im Arbeitsspeicher gezählt, um das Erraten von Passwörtern zu bremsen. Sie werden nicht dauerhaft gespeichert.</li>
+</ul>
+<h3>Lernstand</h3>
+<ul>
+<li>Je Frage, ob du sie zuletzt richtig oder falsch beantwortet hast, mit Zeitpunkt</li>
+<li>Deine Quiz-Einstellungen und ein gerade angefangener Fragebogen, damit du auf jedem Gerät weitermachen kannst</li>
+<li>Wie viele Antworten du insgesamt gegeben hast (ein Zähler)</li>
+</ul>
+<h3>Rangliste (freiwillig)</h3>
+<ul>
+<li>Ob du bei der Rangliste mitmachst, und wann du dich entschieden hast</li>
+<li>Machst du mit, sehen <b>andere Teilnehmende, die selbst mitmachen</b>: deinen Vornamen und den ersten Buchstaben deines Nachnamens, deine Gruppe, wie viele Fragen du zuletzt richtig beantwortet hast, wie viele Antworten du insgesamt gegeben hast, deinen Platz und dein Profilbild, falls vorhanden. Wer nicht mitmacht, sieht die Rangliste nicht und erscheint dort nicht.</li>
+</ul>
+<h3>Profilbild (freiwillig)</h3>
+<ul>
+<li>Ein von dir hochgeladenes Foto. Es wird auf dem Server quadratisch zugeschnitten, verkleinert und neu gespeichert. Dabei werden alle Metadaten entfernt, etwa Standort, Aufnahmezeit oder Kameramodell. Das Original wird nicht gespeichert.</li>
+<li>Optional eine Animation aus einem GIF oder Video. Daraus entsteht ein kurzes Video von höchstens 30 Sekunden mit 240 × 240 Pixeln, ohne Ton und ohne Metadaten. Die hochgeladene Datei liegt nur für die Dauer der Umwandlung auf dem Server und wird danach sofort gelöscht. Löschst du das Foto, wird die Animation mit gelöscht.</li>
+<li>Wann du das Bild hochgeladen und bestätigt hast, dass du die Rechte daran hast</li>
+<li>Sichtbar ist das Bild für dich, für die Verwaltung und, wenn du bei der Rangliste mitmachst, für die anderen Teilnehmenden der Rangliste.</li>
+</ul>
+<h3>Eingereichte Fragen und Meldungen (freiwillig)</h3>
+<ul>
+<li><b>Eigene Frage einreichen:</b> Frage, Antworten, Erklärung, Quelle, Thema, Zeitpunkt, dass sie von dir stammt, ihr Prüfstatus und ein eventueller Hinweis der Verwaltung. Freigegebene Fragen sehen alle Teilnehmenden im Quiz, <b>ohne deinen Namen</b>.</li>
+<li><b>Frage melden:</b> welche Frage, der gewählte Grund, deine weiteren Infos, der Wortlaut der Frage zum Zeitpunkt der Meldung, Zeitpunkt und Bearbeitungsstand.</li>
+</ul>
+<h3>Cookies</h3>
+<p>Es werden nur technisch notwendige Cookies gesetzt (§ 25 Abs. 2 Nr. 2 TDDDG), deshalb gibt es kein Cookie-Banner:</p>
+<ul>
+<li><b>sq_s</b>: hält dich angemeldet, bis zu {{ session_days }} Tage nach deiner letzten Nutzung. Auf dem Server wird dazu nur ein Hash des Cookies mit Anlage-, Ablauf- und letztem Nutzungszeitpunkt gespeichert, keine IP-Adresse und keine Browserkennung.</li>
+<li><b>sq_csrf</b>: Sicherheitsmerkmal gegen untergeschobene Formulare, 1 Jahr</li>
+<li><b>sq_flash</b>: kurze Hinweise wie „Gespeichert“, wird beim Schließen des Browsers gelöscht</li>
+</ul>
+<h3>Technischer Betrieb</h3>
+<p>Der Webserver dieser Website führt kein Zugriffsprotokoll. Nur bei technischen Fehlern kann ein Fehlerprotokoll entstehen, das die IP-Adresse enthält. Es wird nach spätestens 14 Tagen gelöscht. Die verschlüsselte Verbindung (HTTPS) stellt ein vorgeschalteter Server her. Dort werden Verbindungsdaten wie IP-Adresse, Zeitpunkt und aufgerufene Adresse technisch bedingt verarbeitet. Schriftarten und alle anderen Inhalte kommen vom eigenen Server, es werden keine Daten an Dritte wie Google übertragen. Ausnahme: Nutzt du Codes per E-Mail, wird die Mail über den oben genannten Mailserver zugestellt.</p>
+
+<h2>3. Wer deine Daten sieht</h2>
+<p>Personen mit der Rolle <b>Verwaltung</b> sehen deinen Namen, Benutzernamen, deine Gruppe, wie du dich anmeldest (App, E-Mail-Adresse für Codes, Anzahl Passkeys), wann du dich zuletzt angemeldet hast und deinen Lernstand als Anzahl richtig bzw. falsch beantworteter Fragen. Außerdem sieht sie, ob du bei der Rangliste mitmachst, wie viele Antworten du gegeben hast, und dein Profilbild; unzulässige Bilder kann sie entfernen. Passwörter, App-Schlüssel und Notfallcodes sind auch für die Verwaltung nicht einsehbar.</p>
+<p>Eingereichte Fragen und Meldungen sieht nur die Verwaltung, mit deinem Namen, damit sie bei Rückfragen weiß, von wem sie stammen.</p>
+<p>Wenn du bei der Rangliste mitmachst, sehen die anderen Mitmachenden die oben unter „Rangliste“ genannten Angaben. Eine Weitergabe an Dritte findet nicht statt.</p>
+
+<h2>4. Zweck und Rechtsgrundlage</h2>
+<ul>
+<li>Bereitstellung des Lernangebots für eingeladene Lehrgangsteilnehmende und Speicherung des Lernstands: Art. 6 Abs. 1 lit. b DSGVO (Nutzungsverhältnis).</li>
+<li>Vollständiger Name: eindeutige Zuordnung zum Lehrgang und Schutz vor Missbrauch: Art. 6 Abs. 1 lit. b und f DSGVO.</li>
+<li>Eingereichte Fragen und Meldungen: Verbesserung des gemeinsamen Fragenkatalogs im Rahmen des Nutzungsverhältnisses, Art. 6 Abs. 1 lit. b DSGVO.</li>
+<li>Rangliste und Profilbild: deine Einwilligung, Art. 6 Abs. 1 lit. a DSGVO. Beides ist freiwillig. Du kannst die Einwilligung jederzeit unter <b>Konto</b> widerrufen, indem du bei der Rangliste aussteigst bzw. dein Bild löschst. Die bis dahin erfolgte Anzeige bleibt rechtmäßig.</li>
+<li>Anmeldesicherheit (Passwort-Hash, Authenticator-App, E-Mail-Codes, Passkeys, Bremse gegen Fehlversuche) und Fehlerprotokolle: berechtigtes Interesse an einem sicheren Betrieb, Art. 6 Abs. 1 lit. f DSGVO.</li>
+</ul>
+<p>Ohne vollständigen Namen kann kein Konto angelegt werden. Es findet keine automatisierte Entscheidungsfindung oder Profilbildung statt.</p>
+
+<h2>5. Wie lange gespeichert wird</h2>
+<ul>
+<li>Konto, Anmeldedaten und Lernstand: bis du dein Konto löschst oder es von der Verwaltung gelöscht wird</li>
+<li>Teilnahme an der Rangliste: bis du aussteigst oder dein Konto gelöscht wird. Danach erscheinst du sofort nicht mehr auf der Rangliste.</li>
+<li>Eingereichte Fragen und Meldungen: solange das Konto besteht. Wird dein Konto gelöscht, bleiben freigegebene Fragen Teil des Fragenkatalogs, Einreichungen und Meldungen werden dir aber nicht mehr zugeordnet.</li>
+<li>Profilbild: bis du es löschst, ein neues hochlädst, die Verwaltung es entfernt oder dein Konto gelöscht wird</li>
+<li>Anmeldungen (Sitzungen): {{ session_days }} Tage nach der letzten Nutzung, halb abgeschlossene Anmeldungen nach 15 Minuten</li>
+<li>Einladungslinks: bis zum Ablaufdatum oder bis sie zurückgezogen werden</li>
+</ul>
+
+<h2>6. Deine Rechte</h2>
+<p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Vieles davon kannst du direkt selbst erledigen: Unter <b>Konto</b> lädst du deine gespeicherten Daten herunter oder löschst dein Konto endgültig. Für alles andere wende dich an die oben genannte verantwortliche Stelle.</p>
+<p>Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), in Nordrhein-Westfalen zum Beispiel bei der Landesbeauftragten für Datenschutz und Informationsfreiheit NRW.</p>
+</div>
+{% endblock %}

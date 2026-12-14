@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, errors_box, question_fields with context %}
+{% block title %}{{ 'Einreichung prüfen' if mode == 'einreichung' else ('Neue Frage' if mode == 'neu' else 'Frage bearbeiten') }} · {{ quiz.title }}{% endblock %}
+{% block sub %}<p class="sub"><a class="brand" href="{{ qbase }}/verwaltung/fragen">← Fragen</a></p>{% endblock %}
+{% block content %}
+<div class="card">
+{% if mode == 'einreichung' %}
+<div class="h"><h2>Eingereichte Frage prüfen</h2><span class="badge">in Prüfung</span></div>
+<p class="muted">Von <b>{{ (author.first_name ~ ' ' ~ author.last_name) if author else 'gelöschtem Konto' }}</b>{% if author and author.grp %} ({{ author.grp }}){% endif %}, eingereicht {{ sub.created_at|dt }}. Du kannst alles verbessern und dann freigeben.</p>
+{% elif mode == 'neu' %}
+<div class="h"><h2>Neue Frage</h2></div>
+<p class="muted">Die Frage ist sofort im Quiz, sobald es freigeschaltet ist.</p>
+{% else %}
+<div class="h"><h2>Frage bearbeiten</h2><span class="meta">{{ ('eingebaut' if kind != 'custom' else ('eigene' if not quiz.pack and not author else 'eingereicht')) }} · {{ qid }}{% if edited %} · bearbeitet{% endif %}</span></div>
+{% if hidden %}<p class="alert warn">Diese Frage ist ausgeblendet und kommt in keinem Fragebogen vor.</p>{% endif %}
+{% if author %}<p class="muted">Eingereicht von {{ author.first_name }} {{ author.last_name }}.</p>{% endif %}
+{% endif %}
+{{ errors_box(errors) }}
+<form method="post" class="form">{{ csrf_field() }}
+{{ question_fields(form, topics, show_source=(kind == 'custom'), lits=lits, prio=prio if (kind == 'custom' and not quiz.pack) or mode == 'neu' else None) }}
+{% if mode != 'neu' %}<div class="fld"><label for="note">{{ 'Hinweis an die Person (optional)' if mode == 'einreichung' else 'Notiz zu den Meldungen (optional)' }}</label><input type="text" id="note" name="note" maxlength="300" placeholder="{{ 'z. B. Antwort leicht umformuliert' if mode == 'einreichung' else 'z. B. Erklärung ergänzt' }}"></div>{% endif %}
+{% if mode == 'frage' and reports|selectattr('status', 'equalto', 'offen')|list %}<label class="check"><input type="checkbox" name="meldungen" value="1" checked><span>Offene Meldungen zu dieser Frage beim Speichern als erledigt markieren</span></label>{% endif %}
+<div class="btnrow end">
+{% if mode == 'neu' %}
+<button type="submit" name="weitere" value="1" class="ghost small">Speichern und nächste</button>
+<button type="submit" class="primary noarrow">Speichern</button>
+{% elif mode == 'einreichung' %}
+<button type="submit" name="aktion" value="ablehnen" class="danger" formnovalidate>Ablehnen</button>
+<button type="submit" name="aktion" value="speichern" class="ghost small">Nur speichern</button>
+<button type="submit" name="aktion" value="freigeben" class="primary noarrow">Freigeben</button>
+{% else %}
+{% if kind == 'custom' and not quiz.pack %}<button type="submit" name="aktion" value="loeschen" class="danger" formnovalidate data-confirm="Frage endgültig löschen?">Löschen</button>{% endif %}
+{% if edited %}<button type="submit" name="aktion" value="original" class="ghost small" formnovalidate>Original wiederherstellen</button>{% endif %}
+{% if hidden %}<button type="submit" name="aktion" value="einblenden" class="ghost small" formnovalidate>Wieder einblenden</button>
+{% else %}<button type="submit" name="aktion" value="ausblenden" class="danger" formnovalidate>Ausblenden</button>{% endif %}
+<button type="submit" name="aktion" value="speichern" class="primary noarrow">Speichern</button>
+{% endif %}
+</div>
+</form>
+</div>
+{% if reports %}
+<div class="card">
+<div class="h"><h2>Meldungen zu dieser Frage</h2></div>
+<ul class="gruende">{% for r in reports %}<li><span class="badge {{ 'red' if r.status == 'offen' else 'green' }}">{{ reasons.get(r.reason, r.reason) }}</span> {% if r.details %}„{{ r.details }}“{% endif %} <span class="muted small">{{ (r.first_name ~ ' ' ~ r.last_name) if r.first_name else 'gelöschtes Konto' }}, {{ r.created_at|dt }}{% if r.status != 'offen' %} · erledigt{% if r.note %}: {{ r.note }}{% endif %}{% endif %}</span></li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endblock %}

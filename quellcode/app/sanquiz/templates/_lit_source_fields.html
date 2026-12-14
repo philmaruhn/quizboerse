@@ -1,0 +1,8 @@
+<div class="fld"><label>Titel<input type="text" name="title" value="{{ src.title if src else '' }}" required maxlength="200" placeholder="z. B. Handbuch Sprechfunk"></label></div>
+<div class="row"><div class="fld"><label>Autor/Hrsg.<input type="text" name="authors" value="{{ (src.authors or '') if src else '' }}" maxlength="200"></label></div>
+<div class="fld"><label>Auflage<input type="text" name="edition" value="{{ (src.edition or '') if src else '' }}" maxlength="60" placeholder="z. B. 3. Auflage"></label></div></div>
+<div class="row"><div class="fld"><label>Verlag<input type="text" name="publisher" value="{{ (src.publisher or '') if src else '' }}" maxlength="120"></label></div>
+<div class="fld"><label>Jahr<input type="text" name="year" value="{{ (src.year or '') if src else '' }}" maxlength="10"></label></div></div>
+<div class="row"><div class="fld"><label>ISBN<input type="text" name="isbn" value="{{ (src.isbn or '') if src else '' }}" maxlength="20"></label></div>
+<div class="fld"><label>Link<input type="url" name="url" value="{{ (src.url or '') if src else '' }}" maxlength="300" placeholder="https://…"></label></div></div>
+<div class="fld"><label>Notiz<input type="text" name="note" value="{{ (src.note or '') if src else '' }}" maxlength="200" placeholder="z. B. Kapitel 3–5"></label></div>

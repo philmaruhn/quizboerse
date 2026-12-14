@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, steps, pk_icon, pk_unavailable with context %}
+{% block title %}Passkey · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Konto einrichten</p>{% endblock %}
+{% block content %}
+<div class="card">
+{{ steps(3) }}
+<h1>Passkey anlegen <span class="badge">empfohlen</span></h1>
+<p class="lead">Mit einem Passkey meldest du dich künftig per Fingerabdruck, Gesichtserkennung oder Geräte-PIN an, ganz ohne Passwort und App-Code. Das ist bequemer und noch sicherer. Du kannst das auch später unter „Konto“ machen.</p>
+{{ pk_unavailable() }}
+<p class="alert err" data-pk-error hidden role="alert"></p>
+{% if keys %}<p class="alert ok">Gespeichert: {% for k in keys %}{{ k.name }}{% if not loop.last %}, {% endif %}{% endfor %}. Du kannst weitere Geräte hinzufügen.</p>{% endif %}
+<div class="btnrow"><button type="button" class="primary noarrow" data-pk-register data-reload>{{ pk_icon() }} Passkey auf diesem Gerät anlegen</button></div>
+<form method="post" class="form"><br>
+{{ csrf_field() }}
+<div class="btnrow end"><button type="submit" class="{{ 'primary' if keys else 'ghost' }}">{{ 'Fertig' if keys else 'Überspringen und fertigstellen' }}</button></div>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Zugang wiederherstellen · {{ app_name }}{% endblock %}
+{% block mainclass %} narrow{% endblock %}
+{% block content %}
+<div class="card">
+<h1>Zugang wiederherstellen</h1>
+<p class="lead">Hallo {{ u.first_name }} {{ u.last_name }}! Lege ein neues Passwort fest. Danach verbindest du deine Authenticator-App neu. Alte Passkeys und Notfallcodes werden dabei gelöscht, dein Lernstand bleibt erhalten.</p>
+{% if error %}<p class="alert err" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="form">
+{{ csrf_field() }}
+<input type="text" name="username" value="{{ u.username }}" autocomplete="username" hidden>
+<div class="fld"><label for="pw">Neues Passwort</label><input type="password" id="pw" name="pw" required minlength="10" autocomplete="new-password"></div>
+<div class="fld"><label for="pw2">Passwort wiederholen</label><input type="password" id="pw2" name="pw2" required minlength="10" autocomplete="new-password"></div>
+<div class="btnrow end"><button type="submit" class="primary">Weiter</button></div>
+</form>
+</div>
+{% endblock %}

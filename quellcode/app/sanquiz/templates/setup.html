@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, errors_box, name_notice with context %}
+{% block title %}Einrichtung · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Ersteinrichtung</p>{% endblock %}
+{% block content %}
+<div class="card">
+<h1>Willkommen! Lege dein Verwaltungskonto an.</h1>
+<p class="lead">Die Website ist noch nicht aktiv. Mit diesem Konto verwaltest du später alle Teilnehmenden und lädst sie ein. Sobald es fertig eingerichtet ist, ist die Website aktiv und diese Seite verschwindet.</p>
+{% if not has_token %}<p class="alert err">Es gibt keinen gültigen Einrichtungscode. Führe das Installationsskript erneut aus, es erzeugt einen neuen.</p>{% endif %}
+{{ errors_box(errors) }}
+<form method="post" class="form" autocomplete="on">
+{{ csrf_field() }}
+<div class="fld"><label for="token">Einrichtungscode</label><input type="text" id="token" name="token" required autocomplete="off" spellcheck="false"><small>Steht am Ende der Ausgabe des Installationsskripts. So kann niemand anderes die Website vor dir übernehmen.</small></div>
+{{ name_notice() }}
+<div class="row">
+<div class="fld"><label for="first">Vorname</label><input type="text" id="first" name="first" value="{{ form.first }}" required autocomplete="given-name"></div>
+<div class="fld"><label for="last">Nachname</label><input type="text" id="last" name="last" value="{{ form.last }}" required autocomplete="family-name"></div>
+</div>
+<div class="fld"><label for="username">Benutzername</label><input type="text" id="username" name="username" value="{{ form.username }}" required autocomplete="username" autocapitalize="none" spellcheck="false" pattern="[a-z0-9][a-z0-9._\-]{2,31}"><small>Zum Anmelden. Kleinbuchstaben, Ziffern, Punkt oder Bindestrich, z. B. max.mustermann</small></div>
+<div class="row">
+<div class="fld"><label for="pw">Passwort</label><input type="password" id="pw" name="pw" required minlength="10" autocomplete="new-password"><small>Mindestens 10 Zeichen.</small></div>
+<div class="fld"><label for="pw2">Passwort wiederholen</label><input type="password" id="pw2" name="pw2" required minlength="10" autocomplete="new-password"></div>
+</div>
+<h3>Angaben für die Datenschutzerklärung</h3>
+<p class="muted">Wer ist für die Website verantwortlich? Das erscheint in der Datenschutzerklärung und lässt sich später unter „Verwaltung“ ändern.</p>
+<div class="fld"><label for="resp_name">Verantwortliche Stelle oder Person</label><input type="text" id="resp_name" name="resp_name" value="{{ form.resp_name }}" required placeholder="z. B. Vor- und Nachname oder Name der Bereitschaft"></div>
+<div class="fld"><label for="resp_contact">Anschrift und Kontakt</label><textarea id="resp_contact" name="resp_contact" required placeholder="Straße Hausnummer&#10;PLZ Ort&#10;E-Mail-Adresse">{{ form.resp_contact }}</textarea></div>
+<label class="check"><input type="checkbox" name="ok_name" required><span>Ich habe meinen vollständigen Vor- und Nachnamen angegeben.</span></label>
+<label class="check"><input type="checkbox" name="ok_privacy" required><span>Ich habe die <a href="/datenschutz" target="_blank">Datenschutzerklärung</a> zur Kenntnis genommen.</span></label>
+<div class="btnrow end"><button type="submit" class="primary">Konto anlegen</button></div>
+</form>
+</div>
+{% endblock %}

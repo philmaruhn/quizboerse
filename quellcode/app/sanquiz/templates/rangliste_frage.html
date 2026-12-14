@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, board_what with context %}
+{% block title %}Rangliste · {{ quiz.title }}{% endblock %}
+{% block sub %}<p class="sub">Rangliste</p>{% endblock %}
+{% block content %}
+<div class="card narrow frage">
+<div class="pokal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></div>
+<h1>Willst du in „{{ quiz.title }}“ auf die Rangliste?</h1>
+<p class="lead">Auf der Rangliste seht ihr, wer wie viel gelernt hat. Die besten drei stehen auf dem Treppchen. Andere Mitglieder dieses Quiz sehen dann von dir:</p>
+{{ board_what() }}
+<form method="post" class="wahlbtns">{{ csrf_field() }}<input type="hidden" name="weiter" value="{{ weiter }}">
+<button type="submit" name="board" value="1" class="primary noarrow">Ja, ich mache mit</button>
+<button type="submit" name="board" value="0" class="ghost">Nein, danke</button>
+</form>
+</div>
+{% endblock %}

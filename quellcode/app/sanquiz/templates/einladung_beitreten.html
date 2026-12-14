@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Einladung · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Einladung{% if inv.grp %} · {{ inv.grp }}{% endif %}</p>{% endblock %}
+{% block content %}
+<div class="card narrow frage">
+<h1>Einladung: {{ iquiz.title }}</h1>
+{% if iquiz.descr %}<p class="lead">{{ iquiz.descr }}</p>{% endif %}
+<p>{% if again %}Du bist schon dabei. Mit dieser Einladung wirst du {% else %}Du trittst dem Quiz mit deinem Konto <b>{{ user.username }}</b> bei, {% endif %}als <b>{{ qroles[role] }}</b>{% if inv.grp %} in der Gruppe <b>{{ inv.grp }}</b>{% endif %}{% if again %} eingetragen{% endif %}.</p>
+<form method="post" class="wahlbtns">{{ csrf_field() }}<button type="submit" class="primary noarrow">{{ 'Übernehmen' if again else 'Beitreten' }}</button><a class="ghost" href="/">Nicht jetzt</a></form>
+{% if owner %}<p class="muted small">Quiz von {{ owner.first_name }} {{ owner.last_name[:1] }}.</p>{% endif %}
+</div>
+{% endblock %}

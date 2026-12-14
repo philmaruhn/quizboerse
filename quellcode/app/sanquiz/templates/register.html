@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, errors_box, name_notice, board_what with context %}
+{% block title %}Einladung · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Einladung{% if inv.grp %} · {{ inv.grp }}{% endif %}</p>{% endblock %}
+{% block content %}
+<div class="card">
+<h1>Du bist eingeladen!</h1>
+<p class="lead">Lege hier dein Konto für {% if iquiz %}das Quiz <b>{{ iquiz.title }}</b>{% else %}die {{ app_name }}{% endif %} an{% if inv.grp %} (Gruppe <b>{{ inv.grp }}</b>){% endif %}. Danach richtest du noch einen zweiten Faktor ein und kannst einen Passkey anlegen.</p>
+<p class="muted small">Du hast schon ein Konto? <a href="/anmelden?weiter={{ request.path|urlencode }}">Melde dich an</a>, dann trittst du dem Quiz mit deinem Konto bei.</p>
+{{ errors_box(errors) }}
+<form method="post" class="form" autocomplete="on">
+{{ csrf_field() }}
+{{ name_notice() }}
+<div class="row">
+<div class="fld"><label for="first">Vorname (vollständig)</label><input type="text" id="first" name="first" value="{{ form.first }}" required autocomplete="given-name"></div>
+<div class="fld"><label for="last">Nachname (vollständig)</label><input type="text" id="last" name="last" value="{{ form.last }}" required autocomplete="family-name"></div>
+</div>
+<div class="fld"><label for="username">Benutzername</label><input type="text" id="username" name="username" value="{{ form.username }}" required autocomplete="username" autocapitalize="none" spellcheck="false" pattern="[a-z0-9][a-z0-9._\-]{2,31}"><small>Zum Anmelden. Kleinbuchstaben, Ziffern, Punkt oder Bindestrich, z. B. max.mustermann</small></div>
+<div class="row">
+<div class="fld"><label for="pw">Passwort</label><input type="password" id="pw" name="pw" required minlength="10" autocomplete="new-password"><small>Mindestens 10 Zeichen.</small></div>
+<div class="fld"><label for="pw2">Passwort wiederholen</label><input type="password" id="pw2" name="pw2" required minlength="10" autocomplete="new-password"></div>
+</div>
+<fieldset class="wahl"><legend>Rangliste{% if iquiz %} in „{{ iquiz.title }}“{% endif %}: Möchtest du mitmachen?</legend>
+<p class="muted small">Auf der Rangliste seht ihr, wer wie viel gelernt hat. Die besten drei stehen auf dem Treppchen. Andere Teilnehmende sehen dann von dir:</p>
+{{ board_what() }}
+<div class="wahlrow">
+<label class="check"><input type="radio" name="board" value="1" required {% if form.board == '1' %}checked{% endif %}><span><b>Ja, ich mache mit</b></span></label>
+<label class="check"><input type="radio" name="board" value="0" required {% if form.board == '0' %}checked{% endif %}><span><b>Nein, danke</b></span></label>
+</div>
+</fieldset>
+<label class="check"><input type="checkbox" name="ok_name" required><span>Ich bestätige, dass ich meinen vollständigen Vor- und Nachnamen angegeben habe.</span></label>
+<label class="check"><input type="checkbox" name="ok_privacy" required><span>Ich habe die <a href="/datenschutz" target="_blank">Datenschutzerklärung</a> gelesen und weiß, welche Daten gespeichert werden.</span></label>
+<div class="btnrow end"><button type="submit" class="primary">Konto anlegen</button></div>
+</form>
+</div>
+{% endblock %}

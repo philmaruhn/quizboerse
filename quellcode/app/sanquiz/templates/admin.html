@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Plattform-Verwaltung · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Plattform-Verwaltung · {{ users|length }} {{ 'Konto' if users|length == 1 else 'Konten' }}{% if grp %} in „{{ grp }}“{% endif %}</p>{% endblock %}
+{% block content %}
+<div class="card" id="quizze">
+<div class="h"><h2>Quizze</h2><span class="meta">{{ quizzes|length }}</span></div>
+<div class="tablewrap"><table>
+<thead><tr><th>Quiz</th><th>Status</th><th>Mitglieder</th><th>Angelegt von</th><th></th></tr></thead>
+<tbody>
+{% for q in quizzes %}<tr>
+<td><a href="/{{ q.slug }}/">{{ q.title }}</a><span class="sub">/{{ q.slug }}{% if q.pack %} · Paket{% endif %} · {{ 'gelistet' if q.visibility == 'gelistet' else 'privat' }}</span></td>
+<td>{% if q.status == 'frei' %}<span class="badge green">{{ QSTATES[q.status] }}</span>{% else %}<span class="status-{{ q.status }}">{{ QSTATES[q.status] }}</span>{% endif %}</td>
+<td>{{ q.nmem }}</td>
+<td>{% if q.first_name %}{{ q.first_name }} {{ q.last_name }}{% else %}–{% endif %}</td>
+<td><a class="ghost small" href="/{{ q.slug }}/verwaltung">Verwalten</a>{% if q.status == 'beantragt' %} <a class="primary small noarrow" href="/freischaltung">Prüfen</a>{% endif %}</td>
+</tr>{% endfor %}
+</tbody></table></div>
+<p class="muted small">Als Plattform-Verwaltung hast du in jedem Quiz die Rechte eines Quiz-Admins. Quiz-Creator dürfen beantragte Quizze freischalten; das Recht vergibst du unten beim Konto.</p>
+</div>
+<div class="card" id="einladen">
+<div class="h"><h2>Leute einladen</h2></div>
+<p class="muted">Eine Einladung ist ein Link, den du per Messenger oder E-Mail verschickst. Wer ihn öffnet, legt sich selbst ein Konto mit vollständigem Namen an und landet direkt im gewählten Quiz; wer schon ein Konto hat, tritt dem Quiz bei. Einladungen für einzelne Quizze erstellen auch deren Quiz-Admins.</p>
+<form method="post" action="/verwaltung/einladung" class="form">{{ csrf_field() }}
+<div class="fld"><span class="lbl" id="l-kind">Art der Einladung</span>
+<div class="seg" role="radiogroup" aria-labelledby="l-kind" data-kind>
+<label><input type="radio" name="kind" value="group" checked><span>Gruppenlink</span></label>
+<label><input type="radio" name="kind" value="single"><span>Einzelperson</span></label>
+</div>
+<small data-kind-hint="group">Ein Link für viele, z. B. für alle aus einem Lehrgang. Gut zum Teilen in der Gruppe oder als QR-Code am Beamer.</small>
+<small data-kind-hint="single" hidden>Ein Link für genau eine Person, funktioniert nur einmal.</small>
+</div>
+<div class="fld"><label for="iquiz">Quiz</label><select id="iquiz" name="quiz"><option value="">ohne Quiz (nur Konto)</option>{% for q in invite_quizzes %}<option value="{{ q.id }}" {% if q.pack == 'san' %}selected{% endif %}>{{ q.title }}</option>{% endfor %}</select></div>
+<div class="row">
+<div class="fld"><label for="grp">Gruppe / Lehrgang</label><input type="text" id="grp" name="grp" list="groups" placeholder="z. B. San-Lehrgang Frühjahr 2027"><datalist id="groups">{% for x in groups %}<option value="{{ x }}">{% endfor %}</datalist><small>Bei Gruppenlinks Pflicht. Alle, die sich darüber anmelden, landen in dieser Gruppe.</small></div>
+<div class="fld"><label for="label">Notiz (nur für dich)</label><input type="text" id="label" name="label" placeholder="z. B. Name der Person oder Anlass"></div>
+</div>
+<div class="row">
+<div class="fld"><label for="days">Gültig für</label><select id="days" name="days">{% for d in days %}<option value="{{ d }}" {% if d == 7 %}selected{% endif %}>{{ d }} {{ 'Tag' if d == 1 else 'Tage' }}</option>{% endfor %}</select></div>
+<div class="fld" data-kind-field="group"><label for="max_uses">Höchstens so viele Anmeldungen</label><input type="number" id="max_uses" name="max_uses" min="1" max="500" placeholder="unbegrenzt"></div>
+<div class="fld" data-kind-field="single" hidden><label for="role">Rolle</label><select id="role" name="role"><option value="user">Nutzer/in</option><option value="creator">Quiz-Creator</option><option value="admin">Plattform-Verwaltung</option></select></div>
+</div>
+<div class="btnrow end"><button type="submit" class="primary">Link erstellen</button></div>
+</form>
+</div>
+
+{% if resets %}
+<div class="card" id="zuruecksetzen">
+<div class="h"><h2>Links zum Zurücksetzen</h2><span class="meta">je 48 Stunden gültig</span></div>
+{% for i in resets %}
+<div class="invite{% if i.id == new_id %} neu{% endif %}">
+<div><b>{{ i.first_name }} {{ i.last_name }}</b> <span class="muted">· gültig bis {{ i.expires_at|dt }}</span>
+<div class="linkbox"><input type="text" readonly value="{{ links[i.id] }}" id="link{{ i.id }}" aria-label="Link"><button type="button" class="ghost small" data-copy="link{{ i.id }}">Kopieren</button></div>
+<form method="post" action="/verwaltung/einladung/{{ i.id }}/zurueckziehen">{{ csrf_field() }}<button type="submit" class="linkbtn">Zurückziehen</button></form></div>
+</div>
+{% endfor %}
+</div>
+{% endif %}
+
+<div class="card" id="einladungen">
+<div class="h"><h2>Offene Einladungen</h2><span class="meta">{{ invites|length }}</span></div>
+{% if not invites %}<p class="muted">Keine offenen Einladungen.</p>{% endif %}
+{% for i in invites %}
+<div class="invite{% if i.kind == 'group' %} hasqr{% endif %}{% if i.id == new_id %} neu{% endif %}">
+<div>
+{% if i.id == new_id %}<p><b>Neuer Link erstellt.</b> Kopiere ihn und schick ihn weiter.</p>{% endif %}
+<b>{% if i.kind == 'group' %}Gruppenlink{% else %}Einzeleinladung{% endif %}{% if i.grp %} · {{ i.grp }}{% endif %}</b>
+{% if i.qtitle %}<span class="badge">{{ i.qtitle }}</span>{% endif %}{% if i.role != 'user' %}<span class="badge red">{{ ROLES[i.role] }}</span>{% endif %}
+<span class="muted"><br>{% if i.label %}{{ i.label }} · {% endif %}{{ i.uses }}{% if i.max_uses %} von {{ i.max_uses }}{% endif %} {{ 'Anmeldung' if i.uses == 1 else 'Anmeldungen' }} · gültig bis {{ i.expires_at|dt }}</span>
+<div class="linkbox"><input type="text" readonly value="{{ links[i.id] }}" id="link{{ i.id }}" aria-label="Einladungslink"><button type="button" class="ghost small" data-copy="link{{ i.id }}">Kopieren</button></div>
+<form method="post" action="/verwaltung/einladung/{{ i.id }}/zurueckziehen" data-confirm="Diesen Link zurückziehen? Er funktioniert dann nicht mehr.">{{ csrf_field() }}<button type="submit" class="linkbtn">Zurückziehen</button></form>
+</div>
+{% if i.kind == 'group' %}<img class="qr small" src="{{ qrs[i.id] }}" alt="QR-Code des Gruppenlinks">{% endif %}
+</div>
+{% endfor %}
+</div>
+
+<div class="card" id="nutzer">
+<div class="h"><h2>Konten</h2><span class="meta">Lernstand = zuletzt richtig beantwortet</span></div>
+{% if groups %}<nav class="filter" aria-label="Nach Gruppe filtern"><a href="/verwaltung#nutzer" {% if not grp %}aria-current="page"{% endif %}>Alle</a>{% for x in groups %}<a href="/verwaltung?gruppe={{ x|urlencode }}#nutzer" {% if grp == x %}aria-current="page"{% endif %}>{{ x }}</a>{% endfor %}</nav>{% endif %}
+<div class="tablewrap"><table>
+<thead><tr><th>Name</th><th>Quizze</th><th>Richtig</th><th>Anmeldung</th><th>Zuletzt da</th></tr></thead>
+<tbody>
+{% for u in users %}
+<tr>
+<td><a href="/verwaltung/nutzer/{{ u.id }}">{{ u.last_name }}, {{ u.first_name }}</a><span class="sub">{{ u.username }}{% if u.role != 'user' %} · <span class="badge red">{{ ROLES[u.role] }}</span>{% endif %}{% if not u.active %} · <span class="badge">gesperrt</span>{% endif %}</span></td>
+<td>{{ u.nquiz }}</td>
+<td>{{ u.done }}</td>
+<td>{% if u.totp_secret is none and u.mfa_email is none %}<span class="badge">nicht fertig</span>{% else %}{{ 'App' if u.totp_secret }}{{ ' + ' if u.totp_secret and u.mfa_email }}{{ 'E-Mail' if u.mfa_email }}{% if u.npk %} + {{ u.npk }} Passkey{{ 's' if u.npk > 1 }}{% endif %}{% endif %}</td>
+<td>{{ u.last_login|dt(False) }}</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+</div>
+
+<div class="card" id="email">
+<div class="h"><h2>E-Mail-Versand</h2>{% if mail_ready %}{% if smtp_test_at and smtp_test_ok %}<span class="badge green">getestet {{ smtp_test_at|dt(False) }}</span>{% elif smtp_test_at %}<span class="badge red">Test fehlgeschlagen</span>{% else %}<span class="badge">noch nicht getestet</span>{% endif %}{% else %}<span class="badge">aus</span>{% endif %}</div>
+<p class="muted">Mit einem Mailserver (SMTP) können sich alle den Anmeldecode per E-Mail schicken lassen statt ihn aus einer Authenticator-App zu nehmen. Die Zugangsdaten bekommst du bei deinem Mail-Anbieter, z. B. ein eigenes Postfach oder ein App-Passwort.{% if mail_users %} Zurzeit {{ 'nutzt' if mail_users == 1 else 'nutzen' }} {{ mail_users }} {{ 'Konto' if mail_users == 1 else 'Konten' }} E-Mail-Codes{% if mail_only %}, {{ mail_only }} davon ausschließlich{% endif %}.{% endif %}</p>
+<form method="post" action="/verwaltung/email" class="form">{{ csrf_field() }}
+<div class="row">
+<div class="fld"><label for="smtp_host">Mailserver (SMTP)</label><input type="text" id="smtp_host" name="smtp_host" value="{{ smtp.smtp_host }}" required placeholder="z. B. smtp.example.de" autocapitalize="none" spellcheck="false"></div>
+<div class="row">
+<div class="fld"><label for="smtp_security">Verschlüsselung</label><select id="smtp_security" name="smtp_security">{% for k, v in smtp_sec.items() %}<option value="{{ k }}" {% if (smtp.smtp_security or 'starttls') == k %}selected{% endif %}>{{ v[0] }} ({{ v[1] }})</option>{% endfor %}</select></div>
+<div class="fld"><label for="smtp_port">Port</label><input type="number" id="smtp_port" name="smtp_port" value="{{ smtp.smtp_port }}" min="1" max="65535" placeholder="automatisch"></div>
+</div>
+</div>
+<div class="row">
+<div class="fld"><label for="smtp_user">Benutzername</label><input type="text" id="smtp_user" name="smtp_user" value="{{ smtp.smtp_user }}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="meist die E-Mail-Adresse"></div>
+<div class="fld"><label for="smtp_pass">Passwort</label><input type="password" id="smtp_pass" name="smtp_pass" autocomplete="new-password" placeholder="{{ 'gespeichert, leer lassen zum Behalten' if smtp_has_pass else '' }}"><small>Wird verschlüsselt gespeichert und nie wieder angezeigt.</small></div>
+</div>
+<div class="row">
+<div class="fld"><label for="smtp_from">Absenderadresse</label><input type="email" id="smtp_from" name="smtp_from" value="{{ smtp.smtp_from }}" required placeholder="z. B. quiz@example.de" autocapitalize="none" spellcheck="false"><small>Muss der Mailserver als Absender erlauben.</small></div>
+<div class="fld"><label for="smtp_name">Absendername</label><input type="text" id="smtp_name" name="smtp_name" value="{{ smtp.smtp_name }}" maxlength="80" placeholder="{{ app_name }}"></div>
+</div>
+<p class="muted small">„Unverschlüsselt“ nur für einen Mailserver im eigenen Netz verwenden, sonst gehen Passwort und Codes im Klartext durchs Internet.</p>
+<div class="btnrow end"><button type="submit" name="aktion" value="speichern" class="primary">Speichern</button></div>
+</form>
+{% if mail_ready %}
+<form method="post" action="/verwaltung/email" class="form testmail">{{ csrf_field() }}<input type="hidden" name="aktion" value="test">
+<div class="fld"><label for="smtp_to">Testmail senden an</label><div class="linkbox"><input type="email" id="smtp_to" name="to" required placeholder="deine@adresse.de" autocapitalize="none" spellcheck="false"><button type="submit" class="ghost small">Senden</button></div></div>
+</form>
+<form method="post" action="/verwaltung/email" data-confirm="E-Mail-Versand ausschalten? {% if mail_only %}{{ mail_only }} {{ 'Konto meldet' if mail_only == 1 else 'Konten melden' }} sich nur per E-Mail-Code an und {{ 'kommt' if mail_only == 1 else 'kommen' }} dann nur noch mit Passkey oder Notfallcode rein.{% else %}Codes per E-Mail sind dann nicht mehr möglich.{% endif %}">{{ csrf_field() }}<input type="hidden" name="aktion" value="loeschen"><button type="submit" class="linkbtn">E-Mail-Versand ausschalten und Zugangsdaten löschen</button></form>
+{% endif %}
+</div>
+
+<div class="card" id="datenschutz">
+<div class="h"><h2>Angaben für die Datenschutzerklärung</h2></div>
+<p class="muted">Die <a href="/datenschutz">Datenschutzerklärung</a> beschreibt, welche Daten diese Website speichert. Sie ist eine sorgfältige Vorlage, ersetzt aber keine Rechtsberatung. Bitte prüfe sie, und ergänze bei Bedarf den externen Proxy oder Hoster in deinen eigenen Unterlagen.</p>
+<form method="post" action="/verwaltung/einstellungen" class="form">{{ csrf_field() }}
+<div class="fld"><label for="resp_name">Verantwortliche Stelle oder Person</label><input type="text" id="resp_name" name="resp_name" value="{{ resp_name }}" required></div>
+<div class="fld"><label for="resp_contact">Anschrift und Kontakt</label><textarea id="resp_contact" name="resp_contact" required>{{ resp_contact }}</textarea></div>
+<div class="btnrow"><button type="submit" class="ghost small">Speichern</button></div>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block sub %}<p class="sub" id="kopfzahl">{{ qcount }} Fragen · {{ tcount }} Themen</p>{% endblock %}
+{% block title %}{{ quiz.title }} · {{ app_name }}{% endblock %}
+{% block mainclass %} boot{% endblock %}
+{% block content %}
+<p class="alert err" id="netwarn" hidden>Keine Verbindung zum Server. Antworten werden gerade nicht gespeichert.</p>
+<section id="setup">
+<div class="card">
+<div class="h"><h2>Neuer Fragebogen</h2></div>
+<div class="field">
+<p class="flabel"><span id="l-anzahl">Anzahl Fragen</span></p>
+<div class="seg" role="radiogroup" aria-labelledby="l-anzahl">
+<label><input type="radio" name="count" id="c-10" value="10"><span>10</span></label>
+<label><input type="radio" name="count" id="c-20" value="20" checked><span>20</span></label>
+<label><input type="radio" name="count" id="c-40" value="40"><span>40</span></label>
+<label><input type="radio" name="count" id="c-all" value="all"><span>Alle</span></label>
+</div>
+</div>
+<div class="field">
+<p class="flabel"><span id="l-auswahl">Welche Fragen</span><span id="modehint"></span></p>
+<div class="seg drei" role="radiogroup" aria-labelledby="l-auswahl" aria-describedby="modehint">
+<label><input type="radio" name="mode" value="all" checked><span>Alle</span></label>
+<label><input type="radio" name="mode" value="open"><span>Offene</span></label>
+<label><input type="radio" name="mode" value="wrong"><span>Falsche</span></label>
+</div>
+{% if pk.prio_hint %}<p class="feinhinweis">{{ pk.prio_hint }}</p>{% elif has_prio %}<p class="feinhinweis">Kernwissen kommt zuerst, Vertiefungsfragen danach.</p>{% endif %}
+</div>
+<label class="switch"><input type="checkbox" id="exam"><i aria-hidden="true"></i><span>Prüfungsmodus<small>Auflösung erst am Ende des Bogens</small></span></label>
+</div>
+
+<div class="card">
+<div class="h"><h2 id="l-themen">Themen</h2><span class="links"><button type="button" id="all">Alle</button><button type="button" id="none">Keine</button></span></div>
+<div class="chips" role="group" aria-labelledby="l-themen">
+{% for t in topics %}<label class="chip"><input type="checkbox" id="t-{{ t.id }}" checked><i aria-hidden="true"></i><span>{{ t.name }}</span><b>{{ tcounts.get(t.id, 0) }}</b></label>
+{% endfor %}</div>
+</div>
+
+<div class="card" id="lernstand">
+<div class="h"><h2>Dein Lernstand</h2><span class="links"><button type="button" id="reset">Zurücksetzen</button></span></div>
+<div class="stand">
+<div class="prog" aria-hidden="true"><i id="standbar"></i></div>
+<p id="standtext">Noch keine Fragen beantwortet.</p>
+</div>
+</div>
+
+{% if quiz.submit_on or qrole in ("autor", "admin") %}<a class="card mitmachen" href="{{ qbase }}/fragen"><span class="pokal klein" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Eigene Frage einreichen</b><span>Dir fehlt eine Frage? Die Quiz-Verwaltung prüft sie und nimmt sie auf.</span></span></a>{% endif %}
+
+<div class="startbar"><div class="in">
+<p id="summary">20 von 114 Fragen</p>
+<button type="button" class="primary" id="start">Quiz starten</button>
+</div></div>
+</section>
+
+<section id="quiz" hidden>
+<div class="card">
+<p class="qhead"><span id="pos">Frage 1 von 20</span><span id="stand">0 richtig</span></p>
+<div class="bar" aria-hidden="true"><i id="bar"></i></div>
+<p class="thema"><span id="thema"></span><span class="tag" id="folie" hidden>Kursfolie</span><span class="tag" id="vertiefung" hidden>Vertiefung</span><span class="tag" id="eigen" hidden>Eingereicht</span><span class="tag mehrfach" id="mehrfach" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><path d="m5.3 7 1.3 1.3L9 5.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><path d="m15.3 7 1.3 1.3L19 5.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Mehrere Antworten möglich</span><button type="button" class="melden" id="melden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4.5M5.5 4.5h11l-2.2 4 2.2 4h-11"/></svg>Melden</button></p>
+<h2 id="qtext" tabindex="-1"></h2>
+<ol class="opts" id="opts"></ol>
+<div class="fb" id="fb" role="status" hidden><p class="verdict" id="verdict"></p><p id="expl"></p><p class="nachlesen"><a id="nachlesen" href="{{ qbase }}/literatur">{% if pk %}Im {{ lit_label }} nachlesen{% else %}In der {{ lit_label }} nachlesen{% endif %}</a></p></div>
+</div>
+<p class="alert ok" id="meldeok" role="status" hidden>Danke! Deine Meldung ist bei der Quiz-Verwaltung.</p>
+<dialog class="sheet" id="meldedlg" aria-labelledby="melde-titel">
+<form method="dialog" id="meldeform">
+<h2 id="melde-titel">Frage melden</h2>
+<p class="muted small melde-frage" id="meldefrage"></p>
+<fieldset class="gruendewahl"><legend class="sr">Was stimmt nicht?</legend>
+<label class="check"><input type="radio" name="reason" value="fachlich" required><span><b>Fachlich falsch</b><small>Die Frage oder Erklärung enthält einen Fehler.</small></span></label>
+<label class="check"><input type="radio" name="reason" value="antwort"><span><b>Falsche Antwort als richtig markiert</b><small>Eine andere Antwort stimmt, oder mehrere stimmen.</small></span></label>
+<label class="check"><input type="radio" name="reason" value="relevanz"><span><b>Für unseren Kurs nicht relevant</b><small>Kam im Kurs nicht vor oder ist bei uns anders geregelt.</small></span></label>
+<label class="check"><input type="radio" name="reason" value="anderes"><span><b>Etwas anderes</b><small>Bitte unten beschreiben.</small></span></label>
+</fieldset>
+<div class="fld"><label for="meldetext">Weitere Infos <span class="muted">(optional)</span></label><textarea id="meldetext" maxlength="1000" rows="3" placeholder="z. B. Was genau falsch ist, Quelle, wie es im Kurs gelehrt wurde"></textarea></div>
+<p class="alert err" id="meldefehler" hidden></p>
+<div class="btnrow end"><button type="button" class="ghost small" id="meldeab">Abbrechen</button><button type="submit" class="primary small noarrow" id="meldesend">Meldung senden</button></div>
+</form>
+</dialog>
+<div class="nav"><button type="button" class="ghost" id="quit">Beenden</button><button type="button" class="primary noarrow" id="pruefen" hidden disabled>Antwort prüfen</button><button type="button" class="primary" id="next" hidden>Weiter</button></div>
+</section>
+
+<section id="result" hidden>
+<div class="card hero">
+<div class="ring" id="ring">
+<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52" pathLength="100"/><circle class="val" id="ringval" cx="60" cy="60" r="52" pathLength="100"/></svg>
+<div class="ringtxt"><span class="punkte"><span id="score">0</span><span id="of">/0</span></span><span id="rmeta"></span></div>
+</div>
+<div class="txt"><h2 id="rtitle">Auswertung</h2><p class="urteil" id="urteil"></p></div>
+</div>
+<div class="card">
+<div class="h"><h2>Nach Themen</h2><span class="meta">richtig</span></div>
+<ul class="themen" id="bytopic"></ul>
+</div>
+<div class="card" id="wrongblock">
+<div class="h"><h2>Falsch beantwortet</h2></div>
+<ol class="fehler" id="wronglist"></ol>
+</div>
+<div class="nav"><button type="button" class="ghost" id="again">Neuer Bogen</button><button type="button" class="primary" id="retry">Falsche wiederholen</button></div>
+</section>
+{% endblock %}
+{% block foot %}<p>{% if pk.foot %}{{ pk.foot }} {% endif %}Tastatur: 1 bis 4 oder A bis D wählt eine Antwort (bei Mehrfachauswahl: ankreuzen), Enter prüft bzw. geht weiter.</p>{% endblock %}
+{% block scripts %}<script src="{{ qbase }}/app/quiz.js?v=16"></script>{% endblock %}

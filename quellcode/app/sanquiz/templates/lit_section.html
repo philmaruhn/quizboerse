@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, errors_box with context %}
+{% block title %}{{ 'Neuer Abschnitt' if mode == 'neu' else form.title }} · {{ lit_label }}{% endblock %}
+{% block sub %}<p class="sub"><a class="brand" href="{{ qbase }}/verwaltung/literatur">← {{ lit_label }} bearbeiten</a></p>{% endblock %}
+{% block content %}
+<div class="card">
+<div class="h"><h2>{{ 'Neuer Abschnitt' if mode == 'neu' else 'Abschnitt bearbeiten' }}</h2>{% if row %}<span class="meta">{{ row.slug }}</span>{% endif %}</div>
+{{ errors_box(errors) }}
+<form method="post" class="form">{{ csrf_field() }}
+<div class="fld"><label for="title">Titel</label><input type="text" id="title" name="title" value="{{ form.title }}" required maxlength="140"></div>
+<div class="row">
+<div class="fld"><label for="chapter">Kapitel</label><input type="text" id="chapter" name="chapter" value="{{ form.chapter }}" list="kapitel" maxlength="80" placeholder="z. B. 1 Grundlagen"><datalist id="kapitel">{% for c in chapters %}<option value="{{ c }}">{% endfor %}</datalist><small>Abschnitte mit gleichem Kapitel stehen zusammen; beginnt der Name mit einer Zahl, erscheint sie im Reiter.</small></div>
+<div class="fld"><label for="number">Nummer</label><input type="text" id="number" name="number" value="{{ form.number }}" maxlength="20" placeholder="z. B. 1.2"></div>
+</div>
+<div class="row">
+<div class="fld"><label for="source_id">Quelle</label><select id="source_id" name="source_id"><option value="">keine</option>{% for s in srcs %}<option value="{{ s.id }}" {% if form.source_id == s.id %}selected{% endif %}>{{ s.title }}</option>{% endfor %}</select>{% if not srcs %}<small><a href="{{ qbase }}/verwaltung/literatur#quellen">Quelle anlegen</a></small>{% endif %}</div>
+<div class="fld"><label for="pages">Seiten</label><input type="text" id="pages" name="pages" value="{{ form.pages }}" maxlength="30" placeholder="z. B. 12–15"></div>
+</div>
+<div class="fld"><label for="short">Kurzbeschreibung</label><input type="text" id="short" name="short" value="{{ form.short }}" maxlength="300" placeholder="Ein Satz, worum es geht"></div>
+{% if topics %}<fieldset class="fld"><legend class="lbl">Passende Quiz-Themen</legend><div class="chips">{% for t in topics %}<label class="chip"><input type="checkbox" name="topics" value="{{ t.id }}" {% if t.id in form.topics %}checked{% endif %}><i aria-hidden="true"></i><span>{{ t.name }}</span></label>{% endfor %}</div></fieldset>{% endif %}
+<div class="fld"><label for="body">Text</label><textarea id="body" name="body" rows="18" class="codebox" required maxlength="40000">{{ form.body }}</textarea>
+<details class="more"><summary>So formatierst du</summary><ul class="teilen small">
+<li><code>## Überschrift</code>, <code>### Unterüberschrift</code></li>
+<li><code>**fett**</code>, <code>*kursiv*</code>, Seitenverweis <code>{S. 12}</code></li>
+<li>Listen mit <code>- Punkt</code> oder <code>1. Schritt</code>, eingerückt für Unterpunkte</li>
+<li>Kästen: <code>&gt; [!merke] Text</code>, ebenso <code>[!achtung]</code>, <code>[!praxis]</code>, <code>[!info]</code></li>
+<li>Tabellen: <code>| Spalte | Spalte |</code>, zweite Zeile <code>|---|---|</code></li>
+<li>Bilder: <code>![Bildunterschrift](bild:name.webp)</code>{% if imgs %} · vorhanden: {% for i in imgs %}<code>{{ i }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</li>
+</ul></details></div>
+<div class="fld"><label for="sort">Reihenfolge</label><input type="number" id="sort" name="sort" value="{{ form.sort }}" min="0" max="100000"><small>Kleinere Zahl weiter vorn (innerhalb des Kapitels).</small></div>
+<div class="btnrow end">
+{% if mode != 'neu' %}<button type="submit" name="aktion" value="loeschen" class="danger" formnovalidate data-confirm="Abschnitt löschen? Fragen verweisen dann auf keinen Abschnitt mehr.">Löschen</button>{% endif %}
+<button type="submit" name="aktion" value="vorschau" class="ghost small">Vorschau</button>
+<button type="submit" name="aktion" value="speichern" class="primary noarrow">Speichern</button>
+</div>
+</form>
+</div>
+{% if preview %}<article class="card kseite"><div class="h"><h2>Vorschau</h2></div><div class="kbody">{{ preview }}</div></article>{% endif %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, errors_box, question_fields with context %}
+{% block title %}Frage einreichen · {{ quiz.title }}{% endblock %}
+{% block sub %}<p class="sub">Frage einreichen</p>{% endblock %}
+{% block content %}
+<div class="card" id="einreichen">
+<div class="h"><h2>Eigene Frage einreichen</h2></div>
+<p class="lead">Dir fehlt eine wichtige Frage? Reich sie hier ein. Die Quiz-Verwaltung prüft sie, verbessert sie bei Bedarf und gibt sie frei. Danach kommt sie bei allen im Quiz vor.</p>{% if qrole in ("autor", "admin") %}<p class="alert ok">Du bist hier {{ QROLES[qrole] }}: Fragen legst du direkt unter <a href="{{ qbase }}/verwaltung/fragen/neu">Verwaltung › Neue Frage</a> an, ohne Prüfung.</p>{% endif %}
+{{ errors_box(errors) }}
+<form method="post" class="form">{{ csrf_field() }}
+{{ question_fields(form, topics) }}
+<div class="btnrow end"><button type="submit" class="primary noarrow">Frage einreichen</button></div>
+</form>
+</div>
+
+<div class="card" id="meine">
+<div class="h"><h2>Deine eingereichten Fragen</h2><span class="meta">{{ mine|length }}</span></div>
+{% if mine %}<ul class="list">
+{% for r in mine %}<li><div class="main"><b>{{ r.q }}</b><span>{{ tnames.get(r.topic, '') }} · eingereicht {{ r.created_at|dt(False) }}{% if r.note %} · Hinweis: {{ r.note }}{% endif %}</span></div>
+<span class="badge {{ {'frei': 'green', 'abgelehnt': 'red'}.get(r.status, '') }}">{{ qstatus.get(r.status, r.status) }}</span></li>{% endfor %}
+</ul>{% else %}<p class="muted">Noch keine. Deine erste Frage kann gleich oben rein.</p>{% endif %}
+</div>
+
+{% if reports %}
+<div class="card" id="meldungen">
+<div class="h"><h2>Deine Meldungen</h2><span class="meta">{{ reports|length }}</span></div>
+<ul class="list">
+{% for r in reports %}<li><div class="main"><b>{{ r.q_text }}</b><span>{{ reasons.get(r.reason, r.reason) }}{% if r.details %}: {{ r.details }}{% endif %} · {{ r.created_at|dt(False) }}{% if r.note and r.status != 'offen' %} · Quiz-Verwaltung: {{ r.note }}{% endif %}</span></div>
+<span class="badge {{ 'green' if r.status != 'offen' }}">{{ 'erledigt' if r.status != 'offen' else 'offen' }}</span></li>{% endfor %}
+</ul>
+<p class="muted small">Fragen meldest du direkt im Quiz über „Melden“ unter der Frage.</p>
+</div>
+{% endif %}
+{% endblock %}

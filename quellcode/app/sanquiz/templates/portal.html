@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Hallo {{ user.first_name.split()[0] }}!{% if mine %} Du bist in {{ mine|length }} {{ 'Quiz' if mine|length == 1 else 'Quizzen' }}.{% endif %}</p>{% endblock %}
+{% macro qcard(q, join=False) %}<a class="qcard qc-{{ 'san' if q.theme == 'san' else q.accent }}" href="/{{ q.slug }}/">
+<span class="qt">{{ q.title }}</span>
+{% if q.subtitle %}<span class="qs">{{ q.subtitle }}</span>{% elif q.descr %}<span class="qs">{{ q.descr|truncate(110) }}</span>{% endif %}
+<span class="qm">{% if q.status != 'frei' %}<span class="status-{{ q.status }}">{{ QSTATES[q.status] }}</span>{% endif %}{% if q.mrole and q.mrole != 'mitglied' %}<span class="rolle {{ q.mrole }}">{{ QROLES[q.mrole] }}</span>{% endif %}{% if q.mgrp %}<span>{{ q.mgrp }}</span>{% endif %}<span>{{ q.nq }} Fragen</span>{% if join %}<span>· {{ q.nmem }} {{ 'Mitglied' if q.nmem == 1 else 'Mitglieder' }}</span>{% endif %}</span>
+{% if not join and q.nq %}<span class="qprog" aria-hidden="true"><i data-w="{{ q.pct }}"></i></span><span class="qs">{{ q.done }} von {{ q.nq }} sicher · {{ q.pct }} %</span>{% endif %}
+</a>{% endmacro %}
+{% block content %}
+{% if requests_n %}<p class="alert warn" role="status"><b>{{ requests_n }} {{ 'Quiz wartet' if requests_n == 1 else 'Quizze warten' }} auf Freischaltung.</b> <a href="/freischaltung">Jetzt ansehen</a></p>{% endif %}
+<div class="sect-h" id="meine"><h2>Deine Quizze</h2><a class="meta" href="/quiz/neu">Neues Quiz</a></div>
+<div class="qgrid">
+{% for q in mine %}{{ qcard(q) }}{% endfor %}
+<a class="qneu" href="/quiz/neu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Neues Quiz anlegen</a>
+</div>
+{% if not mine %}<p class="muted">Du bist noch in keinem Quiz. Tritt unten einem bei, öffne einen Einladungslink oder leg selbst eins an.</p>{% endif %}
+<div class="sect-h" id="entdecken"><h2>Entdecken</h2><span class="meta">offene Quizze zum Mitmachen</span></div>
+{% if found %}<div class="qgrid">{% for q in found %}{{ qcard(q, True) }}{% endfor %}</div>
+{% else %}<p class="muted">Gerade gibt es keine weiteren offenen Quizze. Quizze, die nur mit Einladung zugänglich sind, erscheinen hier nicht.</p>{% endif %}
+<details class="card more hilfe"><summary>Wie funktioniert die {{ app_name }}?</summary>
+<ul class="teilen">
+<li><b>Lernen:</b> In jedem Quiz übst du mit Fragebögen; dein Lernstand wird je Quiz gespeichert. Zu vielen Fragen gibt es Fachliteratur zum Nachlesen.</li>
+<li><b>Anlegen:</b> Jede und jeder kann ein Quiz anlegen, mit Themen, Fragen und Fachliteratur. Du bist dann dessen Quiz-Admin und kannst Autoren dazuholen.</li>
+<li><b>Freischalten:</b> Neue Quizze sind zuerst Entwürfe. Freischalten dürfen Quiz-Creator; alle anderen beantragen die Freischaltung mit einem Klick.</li>
+<li><b>Einladen:</b> Freigeschaltete Quizze sind privat (nur mit Einladungslink) oder für alle Angemeldeten unter „Entdecken“ sichtbar.</li>
+</ul>
+</details>
+{% endblock %}
+{% block scripts %}<script src="/static/portal.js?v=1" defer></script>{% endblock %}

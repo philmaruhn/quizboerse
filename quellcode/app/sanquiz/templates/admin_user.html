@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, errors_box, avatar with context %}
+{% block title %}{{ u.first_name }} {{ u.last_name }} · Verwaltung{% endblock %}
+{% block sub %}<p class="sub"><a class="brand" href="/verwaltung#nutzer">← Plattform-Verwaltung</a></p>{% endblock %}
+{% block content %}
+<div class="card">
+<div class="h"><h2>{{ u.first_name }} {{ u.last_name }}</h2><span class="meta">{{ u.username }}</span></div>
+<ul class="list">
+<li><div class="main"><span>Rolle</span><b>{{ ROLES[u.role] }}</b></div></li>
+<li><div class="main"><span>Anmeldung</span><b>{% if u.totp_secret is none and u.mfa_email is none %}Einrichtung nicht abgeschlossen{% else %}Passwort + {{ 'Authenticator-App' if u.totp_secret }}{{ ' oder ' if u.totp_secret and u.mfa_email }}{{ 'E-Mail-Code an ' ~ u.mfa_email if u.mfa_email }}{% if keys %}, {{ keys|length }} Passkey{{ 's' if keys|length > 1 }}{% endif %}{% endif %}</b></div></li>
+<li><div class="main"><span>Konto angelegt</span><b>{{ u.created_at|dt }}{% if inviter %} · eingeladen von {{ inviter.first_name }} {{ inviter.last_name }}{% endif %}</b></div></li>
+<li><div class="main"><span>Zuletzt angemeldet</span><b>{{ u.last_login|dt }}</b></div></li>
+<li><div class="main"><span>Antworten</span><b>{{ u.answered }} insgesamt</b></div></li>
+</ul>
+</div>
+
+<div class="card" id="quizze">
+<div class="h"><h2>Quizze</h2><span class="meta">{{ quizzes|length }}</span></div>
+{% if quizzes %}<div class="tablewrap"><table>
+<thead><tr><th>Quiz</th><th>Rolle</th><th>Lernstand</th><th>Rangliste</th></tr></thead><tbody>
+{% for x in quizzes %}<tr><td><a href="/{{ x.q.slug }}/verwaltung#mitglieder">{{ x.q.title }}</a>{% if x.q.mgrp %}<span class="sub">{{ x.q.mgrp }}</span>{% endif %}</td><td><span class="rolle {{ x.q.mrole }}">{{ QROLES[x.q.mrole] }}</span></td>
+<td>{{ x.done }} von {{ x.total }} richtig, {{ x.wrong }} falsch</td><td>{{ {1: 'macht mit', 0: 'nein'}.get(x.q.mboard, '–') }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="muted">In keinem Quiz.</p>{% endif %}
+</div>
+
+{% if u.avatar_at %}
+<div class="card">
+<div class="h"><h2>Profilbild</h2><span class="meta">hochgeladen {{ u.avatar_at|dt }}</span></div>
+<div class="profil">{{ avatar(u.id, u.first_name, u.last_name, u.avatar_at, 'xl', u.avatar_anim) }}<div><span>Rechte bestätigt am {{ u.avatar_ok_at|dt }}.</span><span>{% if u.avatar_anim %}Mit Animation. {% endif %}Unzulässiges Bild? Entfernen, die Person kann ein neues hochladen.</span></div></div>
+<form method="post" action="/verwaltung/nutzer/{{ u.id }}/profilbild/loeschen" class="btnrow" data-confirm="Profilbild von {{ u.first_name }} {{ u.last_name }} entfernen?">{{ csrf_field() }}<button type="submit" class="danger">Profilbild entfernen</button>{% if u.avatar_anim %}<button type="submit" form="anim-weg" class="ghost small">Nur Animation entfernen</button>{% endif %}</form>
+{% if u.avatar_anim %}<form id="anim-weg" method="post" action="/verwaltung/nutzer/{{ u.id }}/animation/loeschen" data-confirm="Animation von {{ u.first_name }} {{ u.last_name }} entfernen? Das Foto bleibt.">{{ csrf_field() }}</form>{% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+<div class="h"><h2>Bearbeiten</h2></div>
+{{ errors_box(errors) }}
+<form method="post" class="form">{{ csrf_field() }}
+<div class="row">
+<div class="fld"><label for="first">Vorname</label><input type="text" id="first" name="first" value="{{ u.first_name }}" required></div>
+<div class="fld"><label for="last">Nachname</label><input type="text" id="last" name="last" value="{{ u.last_name }}" required></div>
+</div>
+<div class="fld"><label for="role">Rolle auf der Plattform</label><select id="role" name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}" {% if u.role == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><small>Quiz-Creator dürfen Quizze freischalten. Die Plattform-Verwaltung darf alles. Gruppen und Rollen in einzelnen Quizzen stehen in der jeweiligen Quiz-Verwaltung.</small></div>
+<label class="check"><input type="checkbox" name="active" {% if u.active %}checked{% endif %}><span>Konto aktiv (ohne Haken kann sich die Person nicht mehr anmelden)</span></label>
+<div class="btnrow end"><button type="submit" class="primary">Speichern</button></div>
+</form>
+</div>
+
+<div class="card">
+<div class="h"><h2>Zugang zurücksetzen</h2></div>
+<p class="muted">Für ein verlorenes Handy oder ein vergessenes Passwort: Es entsteht ein Link, 48 Stunden gültig. Damit legt die Person ein neues Passwort fest und richtet den zweiten Faktor (App oder E-Mail) neu ein. Sie wird sofort überall abgemeldet.</p>
+<form method="post" action="/verwaltung/nutzer/{{ u.id }}/zuruecksetzen" data-confirm="Zugang von {{ u.first_name }} {{ u.last_name }} zurücksetzen und Link erzeugen?">{{ csrf_field() }}<button type="submit" class="ghost small">Link zum Zurücksetzen erzeugen</button></form>
+</div>
+
+{% if u.id != user.id %}
+<div class="card">
+<div class="h"><h2>Konto löschen</h2></div>
+<p class="muted">Löscht das Konto samt Lernstand endgültig.</p>
+<form method="post" action="/verwaltung/nutzer/{{ u.id }}/loeschen" data-confirm="{{ u.first_name }} {{ u.last_name }} endgültig löschen?">{{ csrf_field() }}<button type="submit" class="danger">Endgültig löschen</button></form>
+</div>
+{% endif %}
+{% endblock %}

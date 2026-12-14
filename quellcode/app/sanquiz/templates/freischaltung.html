@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Freischaltung · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Freischaltung · {{ items|length }} {{ 'Antrag' if items|length == 1 else 'Anträge' }}</p>{% endblock %}
+{% block content %}
+<div class="card"><p class="muted small">Als Quiz-Creator prüfst du neue Quizze, bevor sie genutzt werden: Stimmen Fragen und Fachliteratur, passen Titel und Beschreibung? Du kannst jedes beantragte Quiz vorher ansehen.</p></div>
+{% for it in items %}{% set q = it.q %}
+<div class="card">
+<div class="h"><h2>{{ q.title }}</h2><span class="meta">beantragt {{ q.requested_at|dt }}</span></div>
+<p class="muted">{% if q.subtitle %}{{ q.subtitle }} · {% endif %}von {{ (q.first_name ~ ' ' ~ q.last_name) if q.first_name else 'gelöschtem Konto' }} · {{ it.nq }} Fragen · {{ q.ntop }} Themen · {{ q.nlit }} Literatur-Abschnitte</p>
+{% if q.descr %}<p>{{ q.descr }}</p>{% endif %}
+{% if q.request_note %}<p class="alert">Notiz zum Antrag: {{ q.request_note }}</p>{% endif %}
+<div class="btnrow"><a class="ghost small" href="/{{ q.slug }}/">Quiz ansehen</a><a class="ghost small" href="/{{ q.slug }}/verwaltung/fragen#alle">Fragen ansehen</a><a class="ghost small" href="/{{ q.slug }}/literatur">Literatur ansehen</a></div>
+<form method="post" action="/freischaltung/{{ q.id }}" class="form">{{ csrf_field() }}
+<div class="fld"><label for="note{{ q.id }}">Nachricht an die Quiz-Admins (optional)</label><input type="text" id="note{{ q.id }}" name="note" maxlength="300" placeholder="z. B. Bitte noch Quellen ergänzen"></div>
+<div class="btnrow end"><button type="submit" name="aktion" value="zurueck" class="ghost small">Zurückgeben</button>{% if it.nq and q.ntop %}<button type="submit" name="aktion" value="freischalten" class="primary noarrow">Freischalten</button>{% endif %}</div>
+{% if not it.nq %}<p class="muted small">Noch keine Fragen: erst freischaltbar, wenn das Quiz Fragen hat.</p>{% endif %}
+</form>
+</div>
+{% else %}
+<div class="card"><p class="muted">Keine offenen Anträge.</p></div>
+{% endfor %}
+{% endblock %}

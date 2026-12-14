@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}{{ lit_label }} bearbeiten · {{ quiz.title }}{% endblock %}
+{% block sub %}<p class="sub"><a class="brand" href="{{ qbase }}/verwaltung">← Quiz-Verwaltung</a> · {{ lit_label }}</p>{% endblock %}
+{% block content %}
+<div class="btnrow"><a class="primary noarrow" href="{{ qbase }}/verwaltung/literatur/neu">Neuer Abschnitt</a><a class="ghost small" href="{{ qbase }}/literatur">Ansehen wie Mitglieder</a></div>
+<div class="card" id="abschnitte">
+<div class="h"><h2>Abschnitte</h2><span class="meta">{{ lit.list|length }}</span></div>
+<p class="muted small">Der Lernstoff zum Quiz, nach Kapiteln geordnet. Fragen verweisen auf einen Abschnitt („Nachlesen“), jeder Abschnitt bietet seine Fragen zum Üben an. Schreib in eigenen Worten und gib die Quelle an; fremde Texte und Bilder nur, wenn du sie verwenden darfst.</p>
+{% for grp in groups %}
+<header class="kkh"><span class="kreg mini r-{{ grp.kap.css }}" aria-hidden="true">{{ grp.kap.tab }}</span><div><h3>{{ grp.kap.name }}</h3></div></header>
+<ul class="list">{% for s in grp.secs %}<li><div class="main"><b>{% if s.nummer %}{{ s.nummer }} {% endif %}{{ s.titel }}</b><span>{% if s.seiten %}S. {{ s.seiten }} · {% endif %}{{ nq.get(s.slug, 0) }} Fragen{% if s.source %} · {{ s.source.title }}{% endif %}</span></div>
+<a class="ghost small" href="{{ qbase }}/literatur/{{ s.slug }}">Ansehen</a><a class="primary small noarrow" href="{{ qbase }}/verwaltung/literatur/abschnitt/{{ s.slug }}">Bearbeiten</a></li>{% endfor %}</ul>
+<p><a class="linkbtn" href="{{ qbase }}/verwaltung/literatur/neu?kapitel={{ grp.kap.name|urlencode }}">+ Abschnitt in „{{ grp.kap.name }}“</a></p>
+{% else %}<p class="muted">Noch keine Abschnitte. <a href="{{ qbase }}/verwaltung/literatur/neu">Ersten Abschnitt schreiben</a></p>{% endfor %}
+</div>
+
+<div class="card" id="quellen">
+<div class="h"><h2>Quellen</h2><span class="meta">{{ srcs|length }}</span></div>
+<p class="muted small">Bücher, Leitlinien, Webseiten. Abschnitte nennen ihre Quelle, die Übersicht listet alle Quellen.</p>
+{% for src in srcs %}<details class="more"><summary>{{ src.title }}{% if src.authors %} · {{ src.authors }}{% endif %}{% if src.year %} ({{ src.year }}){% endif %}</summary>
+<form method="post" action="{{ qbase }}/verwaltung/literatur/quelle" class="form">{{ csrf_field() }}<input type="hidden" name="id" value="{{ src.id }}">
+{% include "_lit_source_fields.html" %}
+<div class="btnrow end"><button type="submit" name="aktion" value="loeschen" class="danger" data-confirm="Quelle löschen? Abschnitte verlieren nur den Verweis.">Löschen</button><button type="submit" class="primary">Speichern</button></div>
+</form></details>{% endfor %}
+<details class="more"{% if not srcs %} open{% endif %}><summary>Neue Quelle</summary>
+<form method="post" action="{{ qbase }}/verwaltung/literatur/quelle" class="form">{{ csrf_field() }}{% set src = none %}
+{% include "_lit_source_fields.html" %}
+<div class="btnrow end"><button type="submit" class="primary">Quelle anlegen</button></div>
+</form></details>
+</div>
+
+<div class="card" id="bilder">
+<div class="h"><h2>Bilder</h2><span class="meta">{{ imgs|length }}</span></div>
+<p class="muted small">Abbildungen für die Abschnitte. Sie werden verkleinert (höchstens 1600 px), als WebP gespeichert und nur angemeldeten Mitgliedern gezeigt. Im Text einbinden mit <code>![Bildunterschrift](bild:name.webp)</code>.</p>
+{% if imgs %}<ul class="list">{% for im in imgs %}<li><div class="main"><b><code>{{ im.name }}</code></b><span>{{ im.w }} × {{ im.h }} px · {{ (im.size / 1024)|round|int }} KB{% if used.get(im.name) %} · in: {{ used[im.name]|join(', ') }}{% else %} · noch nicht im Text{% endif %}</span></div>
+<a class="ghost small" href="{{ qbase }}/literatur/bild/{{ im.name }}" target="_blank">Ansehen</a>
+<form method="post" action="{{ qbase }}/verwaltung/literatur/bild" class="inline" data-confirm="Bild {{ im.name }} löschen?">{{ csrf_field() }}<input type="hidden" name="name" value="{{ im.name }}"><button type="submit" name="aktion" value="loeschen" class="linkbtn">Löschen</button></form></li>{% endfor %}</ul>{% endif %}
+<form method="post" action="{{ qbase }}/verwaltung/literatur/bild" enctype="multipart/form-data" class="form">{{ csrf_field() }}
+<div class="row"><div class="fld"><label for="bild">Bilddatei</label><input type="file" id="bild" name="bild" accept="image/jpeg,image/png,image/webp,image/gif" required></div>
+<div class="fld"><label for="bname">Name (optional)</label><input type="text" id="bname" name="name" maxlength="50" placeholder="z. B. funkgeraet-tasten" autocapitalize="none" spellcheck="false"></div></div>
+<div class="btnrow end"><button type="submit" class="primary">Hochladen</button></div>
+</form>
+</div>
+{% endblock %}

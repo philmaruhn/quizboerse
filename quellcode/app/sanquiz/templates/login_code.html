@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Code eingeben · {{ app_name }}{% endblock %}
+{% block mainclass %} narrow{% endblock %}
+{% block content %}
+<div class="card">
+{% if has_app and not has_mail %}<h1>Code aus der Authenticator-App</h1>
+<p class="lead">Hallo {{ user.first_name }}! Öffne deine Authenticator-App und gib den aktuellen 6-stelligen Code ein.</p>
+{% elif has_mail and not has_app %}<h1>Code aus der E-Mail</h1>
+<p class="lead">Hallo {{ user.first_name }}! Wir schicken dir einen 6-stelligen Code an <b>{{ mail_to }}</b>.</p>
+{% elif has_app %}<h1>Bestätigungscode</h1>
+<p class="lead">Hallo {{ user.first_name }}! Gib den 6-stelligen Code aus deiner Authenticator-App ein, oder lass dir einen Code an <b>{{ mail_to }}</b> schicken.</p>
+{% else %}<h1>Bestätigungscode</h1>
+<p class="lead">Hallo {{ user.first_name }}!</p>{% endif %}
+{% if mail_broken %}<p class="alert warn" role="status">Der E-Mail-Versand ist gerade ausgeschaltet. {% if has_app %}Nimm den Code aus der App{% else %}Melde dich mit einem Passkey oder Notfallcode an{% endif %} oder wende dich an die Verwaltung.</p>{% endif %}
+{% if notice %}<p class="alert ok" role="status">{{ notice }} Er gilt 10 Minuten. Keine Mail? Schau im Spam-Ordner nach.</p>{% endif %}
+{% if error %}<p class="alert err" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="form">
+{{ csrf_field() }}
+<div class="fld"><label for="code">{% if has_app and has_mail %}Code aus App oder E-Mail{% elif has_mail %}Code aus der E-Mail{% else %}Code{% endif %}</label><input class="code" type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required autofocus><small>{% if has_mail and not has_app %}Keine Mail angekommen? Gib stattdessen einen deiner Notfallcodes ein (Format xxxxx-xxxxx).{% else %}Handy verloren? Gib stattdessen einen deiner Notfallcodes ein (Format xxxxx-xxxxx).{% endif %}</small></div>
+<div class="btnrow end"><button type="submit" class="primary">Anmelden</button>{% if has_mail %}<button type="submit" name="aktion" value="mail" class="ghost small vorher" formnovalidate>{{ 'Code erneut senden' if mail_sent else 'Code per E-Mail senden' }}</button>{% endif %}</div>
+</form>
+<form method="post" action="/abmelden">{{ csrf_field() }}<button type="submit" class="linkbtn">Abbrechen</button></form>
+</div>
+{% endblock %}

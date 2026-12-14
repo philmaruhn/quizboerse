@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Code per E-Mail · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub"><a class="brand" href="/konto#faktoren">← Konto</a></p>{% endblock %}
+{% block content %}
+<div class="card">
+<h1>{{ 'E-Mail-Adresse ändern' if user.mfa_email else 'Code per E-Mail einrichten' }}</h1>
+<p class="lead">Bei der Anmeldung mit Passwort kannst du dir den Code an diese Adresse schicken lassen. Nimm eine Adresse, auf die nur du Zugriff hast.{% if user.mfa_email %} Bisher: <b>{{ user.mfa_email }}</b>.{% endif %}</p>
+{% if error %}<p class="alert err" role="alert">{{ error }}</p>{% endif %}
+{% if sent %}
+<p class="alert ok" role="status">Code an <b>{{ addr }}</b> geschickt. Er gilt 10 Minuten. Keine Mail? Schau im Spam-Ordner nach.</p>
+<form method="post" class="form">{{ csrf_field() }}<input type="hidden" name="aktion" value="pruefen">
+<div class="fld"><label for="code">Code aus der E-Mail</label><input class="code" type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus></div>
+<div class="btnrow"><button type="submit" class="primary">Bestätigen</button></div>
+</form>
+<form method="post" class="btnrow">{{ csrf_field() }}<button type="submit" name="aktion" value="abbrechen" class="linkbtn">Abbrechen</button></form>
+{% else %}
+<form method="post" class="form">{{ csrf_field() }}<input type="hidden" name="aktion" value="senden">
+<input type="text" name="username" value="{{ user.username }}" autocomplete="username" hidden>
+<div class="row">
+<div class="fld"><label for="email">E-Mail-Adresse</label><input type="email" id="email" name="email" value="{{ addr }}" required maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" autofocus></div>
+<div class="fld"><label for="old">Dein Passwort</label><input type="password" id="old" name="old" required autocomplete="current-password"></div>
+</div>
+<div class="btnrow"><button type="submit" class="primary">Code senden</button><a class="ghost small" href="/konto#faktoren">Abbrechen</a></div>
+</form>
+{% endif %}
+</div>
+{% endblock %}

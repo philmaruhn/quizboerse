@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, errors_box with context %}
+{% block title %}Neues Quiz · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Neues Quiz anlegen</p>{% endblock %}
+{% block content %}
+<div class="card">
+<h1>Neues Quiz</h1>
+<p class="lead">Dein Quiz startet als <b>Entwurf</b>: Nur du und die Autoren, die du dazuholst, sehen es. Wenn Fragen und Fachliteratur stehen, schaltet ein Quiz-Creator es frei{% if is_creator %} (das darfst du selbst){% endif %}. Danach lädst du Leute ein.</p>
+{{ errors_box(errors) }}
+<form method="post" class="form">{{ csrf_field() }}
+<div class="fld"><label for="title">Titel</label><input type="text" id="title" name="title" value="{{ form.title }}" required maxlength="80" placeholder="z. B. Funkausbildung BOS"></div>
+<div class="fld"><label for="subtitle">Untertitel (optional)</label><input type="text" id="subtitle" name="subtitle" value="{{ form.subtitle }}" maxlength="120" placeholder="z. B. Sprechfunker-Lehrgang · Übungsfragen"></div>
+<div class="fld"><label for="slug">Kürzel für die Adresse</label><div class="linkbox"><span class="muted">{{ base_url or '' }}/</span><input type="text" id="slug" name="slug" value="{{ form.slug }}" maxlength="32" pattern="[a-z][a-z0-9\-]{1,30}[a-z0-9]" placeholder="z. B. funk" autocapitalize="none" spellcheck="false"></div><small>Kleinbuchstaben, Ziffern, Bindestrich. Leer lassen: wird aus dem Titel gebildet. Lässt sich später nicht ändern.</small></div>
+<div class="fld"><label for="descr">Beschreibung (optional)</label><textarea id="descr" name="descr" maxlength="600" rows="3" placeholder="Worum geht es, für wen ist das Quiz?">{{ form.descr }}</textarea></div>
+<fieldset class="fld"><legend class="lbl">Farbe</legend><div class="swatches">{% for k, v in ACCENTS.items() %}<label class="qc-{{ k }}"><input type="radio" name="accent" value="{{ k }}" {% if form.accent == k %}checked{% endif %}><span>{{ v }}</span></label>{% endfor %}</div></fieldset>
+<div class="fld"><label for="topics">Themen (eins pro Zeile)</label><textarea id="topics" name="topics" rows="5" placeholder="Grundlagen&#10;Geräte&#10;Betriebsabwicklung">{{ form.topics }}</textarea><small>Fragen werden Themen zugeordnet; im Quiz wählt man Themen für einen Bogen aus. Später änderbar.</small></div>
+<div class="btnrow end"><a class="ghost small" href="/">Abbrechen</a><button type="submit" class="primary">Quiz anlegen</button></div>
+</form>
+</div>
+{% endblock %}

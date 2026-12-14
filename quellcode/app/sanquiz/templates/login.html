@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, pk_icon, pk_unavailable with context %}
+{% block title %}Anmelden · {{ app_name }}{% endblock %}
+{% block mainclass %} narrow{% endblock %}
+{% block content %}
+<div class="card">
+<h1>Anmelden</h1>
+{% if on_legacy %}<p class="lead">Die Quiz-Börse ist umgezogen nach <a href="{{ new_url }}">{{ new_host }}</a>. Hier kannst du dich weiter mit deinem bisherigen Passkey oder mit Passwort anmelden und wirst dann direkt weitergeleitet.</p>
+{% else %}<p class="lead">Neu hier? Für ein Konto brauchst du einen Einladungslink, z. B. von deiner Lehrgangsleitung.</p>{% endif %}
+{{ pk_unavailable() }}
+<p class="alert err" data-pk-error hidden role="alert"></p>
+<div data-pk-only><button type="button" class="primary pkbtn" data-pk-login>{{ pk_icon() }} Mit Passkey anmelden</button>
+<p class="or">oder mit Passwort</p></div>
+{% if error %}<p class="alert err" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="form" action="/anmelden">
+{{ csrf_field() }}{% if weiter %}<input type="hidden" name="weiter" value="{{ weiter }}">{% endif %}
+<div class="fld"><label for="username">Benutzername</label><input type="text" id="username" name="username" value="{{ username }}" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+<div class="fld"><label for="pw">Passwort</label><input type="password" id="pw" name="pw" required autocomplete="current-password"></div>
+<div class="btnrow end"><button type="submit" class="ghost">Weiter zum App-Code</button></div>
+</form>
+</div>
+{% endblock %}

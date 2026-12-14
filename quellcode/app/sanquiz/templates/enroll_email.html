@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, steps, factor_switch with context %}
+{% block title %}Code per E-Mail · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub">Konto einrichten</p>{% endblock %}
+{% block content %}
+<div class="card">
+{{ steps(1) }}
+<h1>Zweiten Faktor einrichten</h1>
+<p class="lead">Wer sich mit Passwort anmeldet, braucht zusätzlich einen 6-stelligen Code. So bleibt dein Konto sicher, selbst wenn jemand dein Passwort kennt. Den Code bekommst du aus einer Authenticator-App oder per E-Mail.</p>
+{{ factor_switch('email') }}
+<h2 class="faktor-h">Code per E-Mail</h2>
+<p>Bei jeder Anmeldung mit Passwort schicken wir dir einen Code an deine E-Mail-Adresse. Nimm eine Adresse, auf die nur du Zugriff hast. Die Authenticator-App ist etwas sicherer und funktioniert auch ohne Netz, du kannst sie später unter „Konto“ dazunehmen.</p>
+{% if error %}<p class="alert err" role="alert">{{ error }}</p>{% endif %}
+{% if sent %}
+<p class="alert ok" role="status">Code an <b>{{ addr }}</b> geschickt. Er gilt 10 Minuten. Keine Mail? Schau im Spam-Ordner nach.</p>
+<form method="post" class="form">{{ csrf_field() }}<input type="hidden" name="aktion" value="pruefen">
+<div class="fld"><label for="code">Code aus der E-Mail</label><input class="code" type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus></div>
+<div class="btnrow"><button type="submit" class="primary">Bestätigen</button></div>
+</form>
+<form method="post" class="btnrow">{{ csrf_field() }}<input type="hidden" name="email" value="{{ addr }}">
+<button type="submit" name="aktion" value="senden" class="linkbtn">Code neu senden</button>
+<button type="submit" name="aktion" value="andere" class="linkbtn">Andere Adresse</button></form>
+{% else %}
+<form method="post" class="form">{{ csrf_field() }}<input type="hidden" name="aktion" value="senden">
+<div class="fld"><label for="email">Deine E-Mail-Adresse</label><input type="email" id="email" name="email" value="{{ addr }}" required maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" autofocus></div>
+<div class="btnrow"><button type="submit" class="primary">Code senden</button></div>
+</form>
+{% endif %}
+</div>
+{% endblock %}

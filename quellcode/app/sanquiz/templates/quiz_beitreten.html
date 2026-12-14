@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}{{ quiz.title }} · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="card narrow frage">
+<h1>{{ quiz.title }}</h1>
+{% if quiz.descr %}<p class="lead">{{ quiz.descr }}</p>{% endif %}
+<p class="muted">{{ qcount }} Fragen in {{ tcount }} Themen{% if owner %} · angelegt von {{ owner.first_name }} {{ owner.last_name[:1] }}.{% endif %}</p>
+<form method="post" action="{{ qbase }}/beitreten" class="wahlbtns">{{ csrf_field() }}<button type="submit" class="primary noarrow">Quiz beitreten</button><a class="ghost" href="/">Zurück</a></form>
+<p class="muted small">Als Mitglied wird dein Lernstand in diesem Quiz gespeichert. Austreten kannst du jederzeit.</p>
+</div>
+{% endblock %}

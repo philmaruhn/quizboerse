@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Authenticator-App · {{ app_name }}{% endblock %}
+{% block sub %}<p class="sub"><a class="brand" href="/konto#faktoren">← Konto</a></p>{% endblock %}
+{% block content %}
+<div class="card">
+<h1>{{ 'Authenticator-App neu verbinden' if user.totp_secret else 'Authenticator-App einrichten' }}</h1>
+{% if user.totp_secret %}<p class="lead">Zum Beispiel für ein neues Handy. Sobald du bestätigst, gilt nur noch dieser neue Eintrag, den alten kannst du in der App löschen.</p>
+{% else %}<p class="lead">Mit der App bekommst du deinen Anmeldecode direkt auf dem Handy, auch ohne Netz.{% if user.mfa_email %} Codes per E-Mail funktionieren weiterhin.{% endif %}</p>{% endif %}
+<ol class="apps">
+<li>Installiere eine Authenticator-App, falls du noch keine hast, z. B. Google Authenticator, Microsoft Authenticator, 2FAS, Aegis oder die App deines Passwort-Managers.</li>
+<li>Tippe in der App auf „Hinzufügen“ und scanne den QR-Code.</li>
+<li>Gib unten den 6-stelligen Code ein, den die App anzeigt, und dein Passwort.</li>
+</ol>
+<div class="totp">
+<img class="qr" src="{{ qr }}" alt="QR-Code für die Authenticator-App">
+<div>
+<p><b>QR-Code geht nicht?</b> Trage den Schlüssel von Hand ein:</p>
+<p><span class="secret">{{ secret }}</span></p>
+<p class="muted">Am Handy kannst du auch direkt <a href="{{ uri }}">diesen Link öffnen</a>, wenn die App auf demselben Gerät ist.</p>
+</div>
+</div>
+{% if error %}<p class="alert err" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="form">
+{{ csrf_field() }}
+<input type="text" name="username" value="{{ user.username }}" autocomplete="username" hidden>
+<div class="row">
+<div class="fld"><label for="code">Code aus der App</label><input class="code" type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus></div>
+<div class="fld"><label for="old">Dein Passwort</label><input type="password" id="old" name="old" required autocomplete="current-password"></div>
+</div>
+<div class="btnrow"><button type="submit" class="primary">Bestätigen</button><a class="ghost small" href="/konto#faktoren">Abbrechen</a></div>
+</form>
+</div>
+{% endblock %}
